@@ -151,7 +151,11 @@
     "openIn": "Ouvrir dans",
     "protect": "Protéger",
     "protectItem": "Protéger l'élément",
-    "removeProtection": "Retirer la protection"
+    "removeProtection": "Retirer la protection",
+    "removeFromQueue": "Retirer de la file",
+    "deleteNow": "Supprimer maintenant",
+    "deleteNowDisabled": "Configurez Sonarr/Radarr dans les paramètres pour activer la suppression",
+    "actions": "Actions"
   },
   "pagination": {
     "showing": "Affichage de <0>{{from}}</0> à <1>{{to}}</1> sur <2>{{total}}</2> éléments"
@@ -301,7 +305,10 @@
     "syncGenericError": "Une erreur s'est produite lors de la synchronisation",
     "unprotectedMsg_one": "{{count}} élément déprotégé",
     "unprotectedMsg_many": "{{count}} élément(s) déprotégé(s)",
-    "unprotectedMsg_other": "{{count}} élément(s) déprotégé(s)"
+    "unprotectedMsg_other": "{{count}} élément(s) déprotégé(s)",
+    "removedFromQueueTitle": "Retiré de la file",
+    "removedFromQueueMsg": "« {{title}} » ne sera plus supprimé",
+    "removeFromQueueFailed": "Impossible de retirer de la file"
   },
   "viewers": {
     "episodes": "{{watched}} épisodes",

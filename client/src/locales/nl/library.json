@@ -139,7 +139,11 @@
     "openIn": "Openen in",
     "protect": "Beschermen",
     "protectItem": "Item beschermen",
-    "removeProtection": "Bescherming verwijderen"
+    "removeProtection": "Bescherming verwijderen",
+    "removeFromQueue": "Uit wachtrij halen",
+    "deleteNow": "Nu verwijderen",
+    "deleteNowDisabled": "Stel Sonarr/Radarr in bij Instellingen om te kunnen verwijderen",
+    "actions": "Acties"
   },
   "pagination": {
     "showing": "<0>{{from}}</0> tot <1>{{to}}</1> van <2>{{total}}</2> items worden weergegeven"
@@ -275,7 +279,10 @@
     "syncFailedTitle": "Synchronisatie mislukt",
     "syncGenericError": "Er is een fout opgetreden tijdens het synchroniseren",
     "unprotectedMsg_one": "{{count}} item-bescherming opgeheven",
-    "unprotectedMsg_other": "{{count}} item(s)-bescherming opgeheven"
+    "unprotectedMsg_other": "{{count}} item(s)-bescherming opgeheven",
+    "removedFromQueueTitle": "Uit wachtrij gehaald",
+    "removedFromQueueMsg": "\"{{title}}\" wordt niet meer verwijderd",
+    "removeFromQueueFailed": "Kon niet uit de wachtrij halen"
   },
   "viewers": {
     "episodes": "{{watched}} afleveringen",

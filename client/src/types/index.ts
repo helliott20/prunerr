@@ -33,6 +33,12 @@ export interface MediaItem {
   watchedBy?: string[];
   resolution?: string;
   codec?: string;
+  /** In-progress show that Settings → Safety keeps rules away from. */
+  inProgressProtected?: boolean;
+  /** Queued items only: what deleting it will do. */
+  deletionAction?: DeletionAction;
+  /** Queued items only: whether deleting it resets the Seerr request. */
+  resetOverseerr?: boolean;
 }
 
 // Library

@@ -22,6 +22,7 @@ import {
   History,
   ListChecks,
   PlayCircle,
+  Undo2,
 } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { Badge } from '@/components/common/Badge';
@@ -37,13 +38,15 @@ import {
   useLibraryItem,
   useItemActivity,
   useMarkForDeletion,
+  useRemoveFromQueue,
   useProtectItem,
   useUnprotectItem,
   useSettings,
   useSonarrDetail,
 } from '@/hooks/useApi';
 import { cn, formatBytes, formatRelativeTime, formatDate } from '@/lib/utils';
-import type { Settings } from '@/types';
+import type { DeletionAction, Settings } from '@/types';
+import { DeleteNowModal } from '@/components/Queue/DeleteNowModal';
 
 /**
  * Spreads the poster backdrop across the whole page as a soft ellipse rather
@@ -84,6 +87,8 @@ interface RawMediaItem {
   codec?: string;
   marked_at?: string;
   delete_after?: string;
+  deletion_action?: DeletionAction | null;
+  reset_overseerr?: boolean | number;
   file_path?: string;
   episode_count?: number | null;
   watched_episode_count?: number | null;
@@ -129,6 +134,8 @@ function normalizeItem(raw: RawMediaItem) {
     codec: raw.codec,
     markedAt: raw.marked_at,
     deleteAfter: raw.delete_after,
+    deletionAction: raw.deletion_action ?? undefined,
+    resetOverseerr: Boolean(raw.reset_overseerr),
     filePath: raw.file_path,
     createdAt: raw.created_at,
     episodeCount: raw.episode_count ?? null,
@@ -153,6 +160,7 @@ export default function MediaItemDetail() {
   const navigate = useNavigate();
   const { t } = useTranslation('library');
   const [showDeletionModal, setShowDeletionModal] = useState(false);
+  const [showDeleteNow, setShowDeleteNow] = useState(false);
   const [selectedSection, setSelectedSection] = useState('details');
   // The cover and the backdrop are the same file, so one load event fades
   // both in together rather than letting the artwork pop in.
@@ -169,6 +177,7 @@ export default function MediaItemDetail() {
   const deleteMutation = useMarkForDeletion();
   const protectMutation = useProtectItem();
   const unprotectMutation = useUnprotectItem();
+  const removeFromQueueMutation = useRemoveFromQueue();
 
   // Normalize the raw server response
   const item = rawItem ? normalizeItem(rawItem as unknown as RawMediaItem) : null;
@@ -195,6 +204,16 @@ export default function MediaItemDetail() {
         },
       }
     );
+  };
+
+  const handleRemoveFromQueue = () => {
+    if (!item) return;
+    removeFromQueueMutation.mutate(item.id, {
+      onSuccess: () => {
+        refetch();
+        queryClient.invalidateQueries({ queryKey: ['activity', 'item', id] });
+      },
+    });
   };
 
   const handleProtectToggle = () => {
@@ -410,6 +429,31 @@ export default function MediaItemDetail() {
                 {t('menu.markForDeletion', 'Mark for Deletion')}
               </Button>
             )}
+
+            {/* Queued: undo it, or skip the grace period, without going to the Queue */}
+            {item.status === 'queued' && (
+              <>
+                <Button
+                  variant="secondary"
+                  className="w-full"
+                  onClick={handleRemoveFromQueue}
+                  isLoading={removeFromQueueMutation.isPending}
+                >
+                  <Undo2 className="w-4 h-4" />
+                  {t('menu.removeFromQueue', 'Remove from Queue')}
+                </Button>
+                <Button
+                  variant="danger"
+                  className="w-full"
+                  onClick={() => setShowDeleteNow(true)}
+                  disabled={!hasArrService}
+                  title={hasArrService ? undefined : t('menu.deleteNowDisabled', 'Configure Sonarr/Radarr in Settings to enable deletion')}
+                >
+                  <Trash2 className="w-4 h-4" />
+                  {t('menu.deleteNow', 'Delete Now')}
+                </Button>
+              </>
+            )}
           </div>
 
           {/* External links */}
@@ -607,6 +651,21 @@ export default function MediaItemDetail() {
         isLoading={deleteMutation.isPending}
         showOverseerr={hasOverseerr}
         hasArrService={hasArrService}
+      />
+
+      <DeleteNowModal
+        item={showDeleteNow ? {
+          id: item.id,
+          title: item.title,
+          size: item.size,
+          deletionAction: item.deletionAction,
+          resetOverseerr: item.resetOverseerr,
+        } : null}
+        onClose={() => setShowDeleteNow(false)}
+        onDeleted={() => {
+          refetch();
+          queryClient.invalidateQueries({ queryKey: ['activity', 'item', id] });
+        }}
       />
     </div>
   );

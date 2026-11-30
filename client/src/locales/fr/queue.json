@@ -99,7 +99,8 @@
     "selectedCount_one": "{{count}} sur {{total}} sélectionné",
     "selectedCount_many": "{{count}} sur {{total}} sélectionnés",
     "selectedCount_other": "{{count}} sur {{total}} sélectionnés",
-    "showingRange": "Affichage de {{start}}-{{end}} sur {{total}}"
+    "showingRange": "Affichage de {{start}}-{{end}} sur {{total}}",
+    "selectAllMatching": "Tout sélectionner"
   },
   "toasts": {
     "deletedSuccessMsg": "\"{{title}}\" a été supprimé ({{size}} libéré)",
@@ -114,5 +115,35 @@
     "someItemsFailedMsg_many": "{{count}} éléments n'ont pas pu être retirés",
     "someItemsFailedMsg_other": "{{count}} élément(s) n'ont pas pu être retirés",
     "someItemsFailedTitle": "Certains éléments ont échoué"
+  },
+  "filters": {
+    "all": "Tout",
+    "movies": "Films",
+    "tvShows": "Séries",
+    "episodes": "Épisodes",
+    "searchLabel": "Rechercher dans la file",
+    "searchPlaceholder": "Rechercher des titres ou des règles...",
+    "resultCount": "{{count}} sur {{total}}",
+    "clearSearch": "Effacer la recherche",
+    "statusLabel": "Statut",
+    "allStatus": "Tous les statuts",
+    "ready": "Prêt à supprimer",
+    "waiting": "En période de grâce",
+    "ruleLabel": "Règle",
+    "allRules": "Toutes les règles",
+    "manual": "Ajouté manuellement",
+    "sortBy": "Trier par",
+    "ascending": "Croissant",
+    "descending": "Décroissant",
+    "noMatchesTitle": "Aucun élément ne correspond",
+    "noMatchesDesc": "Essayez une autre recherche ou effacez les filtres pour voir toute la file.",
+    "clear": "Effacer les filtres",
+    "sort": {
+      "daysLeft": "Jours restants",
+      "size": "Taille",
+      "queuedAt": "Date d'ajout",
+      "title": "Titre",
+      "rule": "Règle"
+    }
   }
 }

@@ -93,7 +93,8 @@
     "selectAll": "Alles selecteren",
     "selectedCount_one": "{{count}} van {{total}} geselecteerd",
     "selectedCount_other": "{{count}} van {{total}} geselecteerd",
-    "showingRange": "{{start}}-{{end}} van {{total}} weergegeven"
+    "showingRange": "{{start}}-{{end}} van {{total}} weergegeven",
+    "selectAllMatching": "Alle resultaten selecteren"
   },
   "toasts": {
     "deletedSuccessMsg": "\"{{title}}\" is verwijderd ({{size}} vrijgemaakt)",
@@ -106,5 +107,35 @@
     "someItemsFailedMsg_one": "{{count}} item kon niet worden verwijderd",
     "someItemsFailedMsg_other": "{{count}} item(s) konden niet worden verwijderd",
     "someItemsFailedTitle": "Sommige items zijn mislukt"
+  },
+  "filters": {
+    "all": "Alles",
+    "movies": "Films",
+    "tvShows": "Series",
+    "episodes": "Afleveringen",
+    "searchLabel": "Zoeken in de wachtrij",
+    "searchPlaceholder": "Zoek titels of regels...",
+    "resultCount": "{{count}} van {{total}}",
+    "clearSearch": "Zoekopdracht wissen",
+    "statusLabel": "Status",
+    "allStatus": "Elke status",
+    "ready": "Klaar om te verwijderen",
+    "waiting": "In wachtperiode",
+    "ruleLabel": "Regel",
+    "allRules": "Elke regel",
+    "manual": "Handmatig toegevoegd",
+    "sortBy": "Sorteren op",
+    "ascending": "Oplopend",
+    "descending": "Aflopend",
+    "noMatchesTitle": "Geen items gevonden",
+    "noMatchesDesc": "Probeer een andere zoekopdracht of wis de filters om de hele wachtrij te zien.",
+    "clear": "Filters wissen",
+    "sort": {
+      "daysLeft": "Dagen over",
+      "size": "Grootte",
+      "queuedAt": "Datum toegevoegd",
+      "title": "Titel",
+      "rule": "Regel"
+    }
   }
 }

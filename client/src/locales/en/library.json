@@ -139,7 +139,11 @@
     "openIn": "Open in",
     "protect": "Protect",
     "protectItem": "Protect Item",
-    "removeProtection": "Remove Protection"
+    "removeProtection": "Remove Protection",
+    "removeFromQueue": "Remove from Queue",
+    "deleteNow": "Delete Now",
+    "deleteNowDisabled": "Configure Sonarr/Radarr in Settings to enable deletion",
+    "actions": "Actions"
   },
   "pagination": {
     "showing": "Showing <0>{{from}}</0> to <1>{{to}}</1> of <2>{{total}}</2> items"
@@ -275,7 +279,10 @@
     "syncFailedTitle": "Sync failed",
     "syncGenericError": "An error occurred while syncing",
     "unprotectedMsg_one": "{{count}} item unprotected",
-    "unprotectedMsg_other": "{{count}} item(s) unprotected"
+    "unprotectedMsg_other": "{{count}} item(s) unprotected",
+    "removedFromQueueTitle": "Removed from queue",
+    "removedFromQueueMsg": "\"{{title}}\" will no longer be deleted",
+    "removeFromQueueFailed": "Could not remove from queue"
   },
   "viewers": {
     "episodes": "{{watched}} episodes",

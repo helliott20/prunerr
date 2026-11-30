@@ -72,6 +72,18 @@ const LibraryFiltersSchema = z.object({
     .transform((val) => (val === 'true' ? true : val === 'false' ? false : undefined)),
 });
 
+/**
+ * What a queued item's "Delete now" will do, so the Library can confirm it
+ * without a trip to the Queue. These columns aren't on the MediaItem type.
+ */
+function queuedDeletionFields(item: MediaItem): { deletionAction?: string; resetOverseerr: boolean } {
+  const row = item as MediaItem & { deletion_action?: string | null; reset_overseerr?: number | boolean | null };
+  return {
+    ...(row.deletion_action ? { deletionAction: row.deletion_action } : {}),
+    resetOverseerr: Boolean(row.reset_overseerr),
+  };
+}
+
 // GET /api/library - Get library items with filters
 router.get('/', (req: Request, res: Response) => {
   try {
@@ -140,6 +152,9 @@ router.get('/', (req: Request, res: Response) => {
     // Batch-fetch protected collections for all items on this page (single query).
     const itemIds = items.map((item) => item.id);
     const protectedCollectionsMap = collectionsRepo.findProtectedForItems(itemIds);
+    // Settings → Safety keeps rules off shows someone is part-way through.
+    // The list shows that too, so it matches the item page and rule previews.
+    const inProgress = loadInProgressConfig();
 
     // Transform items to match client expected format.
     // Derive protection status from both the item flag and collection membership.
@@ -172,6 +187,9 @@ router.get('/', (req: Request, res: Response) => {
         watchedBy: item.watched_by,
         resolution: item.resolution,
         codec: item.codec,
+        inProgressProtected: isProtectedInProgress(item, inProgress),
+        // What a "Delete now" from the list will do, for its confirmation.
+        ...(item.status === 'pending_deletion' ? queuedDeletionFields(item) : {}),
       };
     });
 

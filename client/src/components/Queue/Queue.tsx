@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect, memo } from 'react';
+import { useState, useEffect, useMemo, memo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -15,9 +15,14 @@ import {
   ExternalLink,
   Info,
   Loader2,
-  Check,
   X,
-  FileVideo,
+  Search,
+  SlidersHorizontal,
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
+  Sparkles,
+  ListVideo,
+  SearchX,
 } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { MaybeLink } from '@/components/common/MaybeLink';
@@ -32,25 +37,22 @@ import { libraryItemPath, rulePath, hasArrService as hasAnyArrService } from '@/
 import { usePageScroll } from '@/contexts/PageScrollContext';
 import { ErrorState } from '@/components/common/ErrorState';
 import { EmptyState } from '@/components/common/EmptyState';
+import { Dropdown } from '@/components/common/dropdown';
+import { cn } from '@/lib/utils';
+import {
+  applyQueueFilters,
+  DEFAULT_QUEUE_FILTERS,
+  DEFAULT_SORT_ORDER,
+  hasActiveQueueFilters,
+  MANUAL_RULE,
+  queueRuleOptions,
+  type QueueFilters,
+  type QueueSortField,
+  type QueueStatusFilter,
+  type QueueTypeFilter,
+} from '@/lib/queueFilters';
 import type { QueueItem } from '@/types';
-
-// Progress types for SSE streaming
-interface DeletionProgress {
-  stage: 'starting' | 'unmonitoring' | 'deleting_files' | 'resetting_overseerr' | 'complete' | 'error';
-  message: string;
-  fileProgress?: {
-    current: number;
-    total: number;
-    fileName: string;
-    status: 'deleting' | 'deleted' | 'failed';
-  };
-  result?: {
-    success: boolean;
-    fileSizeFreed?: number;
-    overseerrReset?: boolean;
-    error?: string;
-  };
-}
+import { DeleteNowModal } from './DeleteNowModal';
 
 const ITEMS_PER_PAGE = 25;
 
@@ -71,19 +73,6 @@ export default function Queue() {
     scrollToTop();
   };
 
-  // Deletion progress state
-  const [deletionProgress, setDeletionProgress] = useState<DeletionProgress | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [deletedFiles, setDeletedFiles] = useState<Array<{ name: string; status: 'deleted' | 'deleting' | 'failed' }>>([]);
-  const fileListRef = useRef<HTMLDivElement>(null);
-
-  // Auto-scroll file list to bottom when new files are added
-  useEffect(() => {
-    if (fileListRef.current) {
-      fileListRef.current.scrollTop = fileListRef.current.scrollHeight;
-    }
-  }, [deletedFiles, deletionProgress?.fileProgress]);
-
   const { data: queue, isLoading, isError, error, refetch } = useDeletionQueue();
   const removeFromQueueMutation = useRemoveFromQueue();
   const processQueueMutation = useProcessQueue();
@@ -91,11 +80,29 @@ export default function Queue() {
   const { addToast } = useToast();
   const { t } = useTranslation('queue');
 
+  // Search, filters and sort all run on the client: the page already loads
+  // the whole queue, and it is rarely more than a few hundred rows.
+  const [filters, setFilters] = useState<QueueFilters>(DEFAULT_QUEUE_FILTERS);
+  const updateFilters = (patch: Partial<QueueFilters>) => {
+    setFilters((prev) => ({ ...prev, ...patch }));
+    setCurrentPage(1);
+    // Clear the selection so "Remove Selected" never acts on rows a new
+    // filter has hidden.
+    setSelectedItems([]);
+  };
+  const handleSortChange = (sortBy: QueueSortField) => {
+    updateFilters({ sortBy, sortOrder: DEFAULT_SORT_ORDER[sortBy] });
+  };
+  const filteredQueue = useMemo(() => applyQueueFilters(queue ?? [], filters), [queue, filters]);
+  const ruleOptions = useMemo(() => queueRuleOptions(queue ?? []), [queue]);
+  const hasManualItems = useMemo(() => (queue ?? []).some((item) => !item.ruleId), [queue]);
+  const filtersActive = hasActiveQueueFilters(filters);
+
   const handleSelectAll = () => {
-    if (queue && selectedItems.length === queue.length) {
+    if (filteredQueue.length > 0 && selectedItems.length === filteredQueue.length) {
       setSelectedItems([]);
-    } else if (queue) {
-      setSelectedItems(queue.map((item) => item.id));
+    } else {
+      setSelectedItems(filteredQueue.map((item) => item.id));
     }
   };
 
@@ -196,94 +203,7 @@ export default function Queue() {
 
   const handleDeleteNow = (item: QueueItem) => {
     setConfirmDeleteNow(item);
-    setDeletionProgress(null);
-    setDeletedFiles([]);
   };
-
-  const handleConfirmDeleteNow = useCallback(async () => {
-    if (!confirmDeleteNow) return;
-
-    setIsDeleting(true);
-    setDeletionProgress(null);
-    setDeletedFiles([]);
-
-    try {
-      // Use fetch with SSE streaming
-      const response = await fetch(`/api/queue/${confirmDeleteNow.id}/delete-now/stream`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to start deletion');
-      }
-
-      const reader = response.body?.getReader();
-      if (!reader) throw new Error('No response body');
-
-      const decoder = new TextDecoder();
-      let buffer = '';
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop() || '';
-
-        for (const line of lines) {
-          if (line.startsWith('data: ')) {
-            try {
-              const progress: DeletionProgress = JSON.parse(line.slice(6));
-              setDeletionProgress(progress);
-
-              // Track deleted files
-              if (progress.fileProgress && progress.fileProgress.status !== 'deleting') {
-                setDeletedFiles(prev => [
-                  ...prev.filter(f => f.name !== progress.fileProgress!.fileName),
-                  { name: progress.fileProgress!.fileName, status: progress.fileProgress!.status }
-                ]);
-              }
-
-              // Handle completion
-              if (progress.stage === 'complete' && progress.result?.success) {
-                addToast({
-                  type: 'success',
-                  title: t('toasts.deletedSuccessTitle', 'Deleted successfully'),
-                  message: t('toasts.deletedSuccessMsg', '"{{title}}" has been deleted ({{size}} freed)', { title: confirmDeleteNow.title, size: formatBytes(progress.result.fileSizeFreed || 0) }),
-                });
-                // Keep modal open briefly to show completion
-                setTimeout(() => {
-                  setConfirmDeleteNow(null);
-                  setIsDeleting(false);
-                  setDeletionProgress(null);
-                  setDeletedFiles([]);
-                  refetch();
-                }, 1500);
-              } else if (progress.stage === 'error') {
-                addToast({
-                  type: 'error',
-                  title: t('toasts.deleteFailedTitle', 'Delete failed'),
-                  message: progress.result?.error || t('toasts.deleteFailedMsg', 'Failed to delete item'),
-                });
-                setIsDeleting(false);
-              }
-            } catch (e) {
-              console.error('Failed to parse SSE data:', e);
-            }
-          }
-        }
-      }
-    } catch (error) {
-      addToast({
-        type: 'error',
-        title: t('toasts.deleteFailedTitle', 'Delete failed'),
-        message: error instanceof Error ? error.message : t('toasts.deleteFailedMsg', 'Failed to delete item'),
-      });
-      setIsDeleting(false);
-    }
-  }, [confirmDeleteNow, addToast, refetch, t]);
 
   const { data: settings } = useSettings();
 
@@ -297,11 +217,11 @@ export default function Queue() {
   const willResetOverseerr = queue?.filter((item) => item.resetOverseerr).length || 0;
 
   // Pagination
-  const totalItems = queue?.length || 0;
+  const totalItems = filteredQueue.length;
   const totalPages = Math.ceil(totalItems / ITEMS_PER_PAGE);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const endIndex = startIndex + ITEMS_PER_PAGE;
-  const paginatedQueue = queue?.slice(startIndex, endIndex) || [];
+  const paginatedQueue = filteredQueue.slice(startIndex, endIndex);
 
   // Reset to page 1 if current page is out of bounds
   useEffect(() => {
@@ -447,6 +367,26 @@ export default function Queue() {
           retry={refetch}
         />
       ) : queue && queue.length > 0 ? (
+        <>
+        <QueueFilterBar
+          filters={filters}
+          onChange={updateFilters}
+          onSortChange={handleSortChange}
+          ruleOptions={ruleOptions}
+          hasManualItems={hasManualItems}
+          resultCount={filteredQueue.length}
+          totalCount={queue.length}
+        />
+        {filteredQueue.length === 0 ? (
+          <Card className="p-12">
+            <EmptyState
+              icon={SearchX}
+              title={t('filters.noMatchesTitle', 'No queued items match')}
+              description={t('filters.noMatchesDesc', 'Try a different search or clear the filters to see the whole queue.')}
+              action={{ label: t('filters.clear', 'Clear filters'), onClick: () => updateFilters({ search: '', type: 'all', status: 'all', rule: 'all' }) }}
+            />
+          </Card>
+        ) : (
         <Card>
           {/* Table Header */}
           <div className="px-3 sm:px-4 py-3 border-b border-surface-800 bg-surface-800/30">
@@ -454,10 +394,10 @@ export default function Queue() {
               <div className="flex items-center gap-3 sm:gap-4">
                 <input
                   type="checkbox"
-                  checked={selectedItems.length === queue.length && queue.length > 0}
+                  checked={selectedItems.length === filteredQueue.length && filteredQueue.length > 0}
                   ref={(el) => {
                     if (el) {
-                      el.indeterminate = selectedItems.length > 0 && selectedItems.length < queue.length;
+                      el.indeterminate = selectedItems.length > 0 && selectedItems.length < filteredQueue.length;
                     }
                   }}
                   onChange={handleSelectAll}
@@ -466,7 +406,9 @@ export default function Queue() {
                 <span className="text-sm text-surface-400">
                   {selectedItems.length > 0
                     ? t('table.selectedCount', '{{count}} of {{total}} selected', { count: selectedItems.length, total: totalItems })
-                    : t('table.selectAll', 'Select All')}
+                    : filtersActive
+                      ? t('table.selectAllMatching', 'Select all matching')
+                      : t('table.selectAll', 'Select All')}
                 </span>
               </div>
               <span className="text-sm text-surface-400">
@@ -541,6 +483,8 @@ export default function Queue() {
             </div>
           )}
         </Card>
+        )}
+        </>
       ) : (
         <Card className="p-12">
           <EmptyState
@@ -641,149 +585,11 @@ export default function Queue() {
       </Modal>
 
       {/* Confirm Delete Now Modal */}
-      <Modal
-        isOpen={!!confirmDeleteNow}
-        onClose={() => !isDeleting && setConfirmDeleteNow(null)}
-        title={isDeleting ? t('deleteNowModal.titleDeleting', 'Deleting...') : t('deleteNowModal.title', 'Delete Now')}
-        size={isDeleting ? "lg" : "md"}
-      >
-        <div className="space-y-4">
-          {!isDeleting ? (
-            // Pre-deletion confirmation view
-            <>
-              <div className="flex items-center gap-3 p-4 bg-ruby-500/10 rounded-lg border border-ruby-500/20">
-                <AlertTriangle className="w-6 h-6 text-ruby-text flex-shrink-0" />
-                <div>
-                  <p className="text-sm text-surface-50">
-                    {t('deleteNowModal.warning', 'This will immediately and permanently delete this item, bypassing the grace period.')}
-                  </p>
-                  {confirmDeleteNow && (
-                    <p className="text-sm text-ruby-text mt-1">
-                      "{confirmDeleteNow.title}" ({formatBytes(confirmDeleteNow.size)})
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              {confirmDeleteNow && (
-                <div className="text-sm text-surface-400 space-y-1">
-                  <p><span className="text-surface-300">{t('deleteNowModal.actionLabel', 'Action:')}</span> {deletionActionLabel(confirmDeleteNow.deletionAction)}</p>
-                  {confirmDeleteNow.resetOverseerr && (
-                    <p className="text-violet-text">{t('deleteNowModal.willResetSeerr', 'Will reset in Seerr for re-request')}</p>
-                  )}
-                </div>
-              )}
-
-              <div className="flex justify-end gap-3 pt-4">
-                <Button variant="secondary" onClick={() => setConfirmDeleteNow(null)}>
-                  {t('actions.cancel', 'Cancel')}
-                </Button>
-                <Button variant="danger" onClick={handleConfirmDeleteNow}>
-                  {t('deleteNowModal.title', 'Delete Now')}
-                </Button>
-              </div>
-            </>
-          ) : (
-            // Deletion progress view
-            <div className="space-y-4">
-              {/* Current stage indicator */}
-              <div className="flex items-center gap-3">
-                {deletionProgress?.stage === 'complete' ? (
-                  <div className="p-2 rounded-full bg-emerald-500/20">
-                    <CheckCircle className="w-6 h-6 text-emerald-text" />
-                  </div>
-                ) : deletionProgress?.stage === 'error' ? (
-                  <div className="p-2 rounded-full bg-ruby-500/20">
-                    <X className="w-6 h-6 text-ruby-text" />
-                  </div>
-                ) : (
-                  <div className="p-2 rounded-full bg-accent-500/20">
-                    <Loader2 className="w-6 h-6 text-accent-text animate-spin" />
-                  </div>
-                )}
-                <div className="flex-1">
-                  <p className="text-surface-50 font-medium">
-                    {deletionProgress?.message || t('deleteNowModal.initializing', 'Initializing...')}
-                  </p>
-                  {deletionProgress?.fileProgress && (
-                    <p className="text-sm text-surface-400">
-                      {t('deleteNowModal.fileProgress', 'File {{current}} of {{total}}', { current: deletionProgress.fileProgress.current, total: deletionProgress.fileProgress.total })}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              {/* Progress bar */}
-              {deletionProgress?.fileProgress && (
-                <div className="space-y-2">
-                  <div className="h-2 bg-surface-800 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-accent-500 transition-all duration-300 ease-out"
-                      style={{
-                        width: `${(deletionProgress.fileProgress.current / deletionProgress.fileProgress.total) * 100}%`
-                      }}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* File list */}
-              {(deletedFiles.length > 0 || deletionProgress?.fileProgress?.status === 'deleting') && (
-                <div ref={fileListRef} className="max-h-72 overflow-y-auto space-y-1 bg-surface-800/50 rounded-lg p-3">
-                  {deletedFiles.map((file, idx) => (
-                    <div key={idx} className="flex items-center gap-2 text-sm">
-                      {file.status === 'deleted' ? (
-                        <Check className="w-4 h-4 text-emerald-text flex-shrink-0" />
-                      ) : (
-                        <X className="w-4 h-4 text-ruby-text flex-shrink-0" />
-                      )}
-                      <FileVideo className="w-4 h-4 text-surface-500 flex-shrink-0" />
-                      <span className="text-surface-300 truncate" title={file.name}>
-                        {file.name.split('/').pop()}
-                      </span>
-                    </div>
-                  ))}
-                  {/* Show current file being deleted */}
-                  {deletionProgress?.fileProgress?.status === 'deleting' && (
-                    <div className="flex items-center gap-2 text-sm">
-                      <Loader2 className="w-4 h-4 text-accent-text animate-spin flex-shrink-0" />
-                      <FileVideo className="w-4 h-4 text-surface-500 flex-shrink-0" />
-                      <span className="text-accent-text truncate" title={deletionProgress.fileProgress.fileName}>
-                        {deletionProgress.fileProgress.fileName.split('/').pop()}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Completion result */}
-              {deletionProgress?.stage === 'complete' && deletionProgress.result && (
-                <div className="p-4 bg-emerald-500/10 rounded-lg border border-emerald-500/20">
-                  <p className="text-emerald-text font-medium">{t('deleteNowModal.complete', 'Deletion complete!')}</p>
-                  <p className="text-sm text-surface-400 mt-1">
-                    {t('deleteNowModal.freed', 'Freed {{size}}', { size: formatBytes(deletionProgress.result.fileSizeFreed || 0) })}
-                    {deletionProgress.result.overseerrReset && t('deleteNowModal.resetInSeerrSuffix', ' • Reset in Seerr')}
-                  </p>
-                </div>
-              )}
-
-              {/* Error state */}
-              {deletionProgress?.stage === 'error' && (
-                <div className="flex justify-end gap-3 pt-4">
-                  <Button variant="secondary" onClick={() => {
-                    setConfirmDeleteNow(null);
-                    setIsDeleting(false);
-                    setDeletionProgress(null);
-                    setDeletedFiles([]);
-                  }}>
-                    {t('actions.close', 'Close')}
-                  </Button>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      </Modal>
+      <DeleteNowModal
+        item={confirmDeleteNow}
+        onClose={() => setConfirmDeleteNow(null)}
+        onDeleted={() => refetch()}
+      />
     </div>
   );
 }
@@ -984,3 +790,141 @@ const QueueItemRow = memo(function QueueItemRow({ item, selected, onSelect, onRe
     </div>
   );
 });
+
+interface QueueFilterBarProps {
+  filters: QueueFilters;
+  onChange: (patch: Partial<QueueFilters>) => void;
+  onSortChange: (sortBy: QueueSortField) => void;
+  ruleOptions: Array<{ id: string; name: string; count: number }>;
+  hasManualItems: boolean;
+  resultCount: number;
+  totalCount: number;
+}
+
+function QueueFilterBar({ filters, onChange, onSortChange, ruleOptions, hasManualItems, resultCount, totalCount }: QueueFilterBarProps) {
+  const { t } = useTranslation('queue');
+  const typeButtons: Array<{ value: QueueTypeFilter; label: string; icon: typeof Film; active: string }> = [
+    { value: 'all', label: t('filters.all', 'All'), icon: Sparkles, active: 'bg-accent-500/20 text-accent-text border-accent-500/30' },
+    { value: 'movie', label: t('filters.movies', 'Movies'), icon: Film, active: 'bg-violet-500/20 text-violet-text border-violet-500/30' },
+    { value: 'tv', label: t('filters.tvShows', 'TV Shows'), icon: Tv, active: 'bg-emerald-500/20 text-emerald-text border-emerald-500/30' },
+    { value: 'episode', label: t('filters.episodes', 'Episodes'), icon: ListVideo, active: 'bg-cyan-500/20 text-cyan-text border-cyan-500/30' },
+  ];
+  const showing = hasActiveQueueFilters(filters);
+
+  return (
+    <div className="card p-4 space-y-3">
+      <div className="flex flex-col lg:flex-row gap-3">
+        {/* Search */}
+        <div className="flex-1 relative group/search">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-surface-500 group-focus-within/search:text-accent-text transition-colors" />
+          <input
+            type="text"
+            aria-label={t('filters.searchLabel', 'Search the queue')}
+            placeholder={t('filters.searchPlaceholder', 'Search titles or rules...')}
+            value={filters.search}
+            onChange={(e) => onChange({ search: e.target.value })}
+            className="input input-with-icon pr-20"
+          />
+          <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
+            {showing && (
+              <span className="text-xs text-surface-500 tabular-nums">
+                {t('filters.resultCount', '{{count}} of {{total}}', { count: resultCount, total: totalCount })}
+              </span>
+            )}
+            {filters.search && (
+              <button
+                type="button"
+                onClick={() => onChange({ search: '' })}
+                aria-label={t('filters.clearSearch', 'Clear search')}
+                className="p-1 rounded-lg text-surface-500 hover:text-surface-200 hover:bg-surface-700/50 transition-colors"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Type */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-2 -mb-2 lg:pb-0 lg:mb-0 no-scrollbar">
+          {typeButtons.map(({ value, label, icon: Icon, active }) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={filters.type === value}
+              onClick={() => onChange({ type: value })}
+              className={cn(
+                'flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 border whitespace-nowrap',
+                filters.type === value
+                  ? active
+                  : 'bg-surface-800/60 text-surface-400 border-transparent hover:text-surface-200 hover:bg-surface-700/60'
+              )}
+            >
+              <Icon className="w-4 h-4" />
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
+        <div className="flex items-center gap-2">
+          <SlidersHorizontal className="w-4 h-4 text-surface-500 flex-shrink-0" />
+          <Dropdown<QueueStatusFilter>
+            size="input"
+            ariaLabel={t('filters.statusLabel', 'Status')}
+            value={filters.status}
+            options={[
+              { value: 'all', label: t('filters.allStatus', 'Any status') },
+              { value: 'ready', label: t('filters.ready', 'Ready to delete') },
+              { value: 'waiting', label: t('filters.waiting', 'In grace period') },
+            ]}
+            onChange={(status) => onChange({ status })}
+            className="w-full sm:w-auto"
+            wrapperClassName="flex-1 sm:flex-none"
+          />
+        </div>
+        <Dropdown<string>
+          size="input"
+          ariaLabel={t('filters.ruleLabel', 'Rule')}
+          value={filters.rule}
+          searchable={ruleOptions.length > 8}
+          options={[
+            { value: 'all', label: t('filters.allRules', 'Any rule') },
+            ...(hasManualItems ? [{ value: MANUAL_RULE, label: t('filters.manual', 'Queued by hand') }] : []),
+            ...ruleOptions.map((rule) => ({ value: rule.id, label: rule.name, badge: String(rule.count) })),
+          ]}
+          onChange={(rule) => onChange({ rule })}
+          className="w-full sm:w-auto sm:max-w-[260px]"
+        />
+        <div className="flex items-center gap-2 sm:ml-auto">
+          <span className="text-sm text-surface-500 whitespace-nowrap">{t('filters.sortBy', 'Sort by')}</span>
+          <Dropdown<QueueSortField>
+            size="input"
+            align="end"
+            ariaLabel={t('filters.sortBy', 'Sort by')}
+            value={filters.sortBy}
+            options={[
+              { value: 'daysLeft', label: t('filters.sort.daysLeft', 'Days left') },
+              { value: 'size', label: t('filters.sort.size', 'Size') },
+              { value: 'queuedAt', label: t('filters.sort.queuedAt', 'Queued date') },
+              { value: 'title', label: t('filters.sort.title', 'Title') },
+              { value: 'rule', label: t('filters.sort.rule', 'Rule') },
+            ]}
+            onChange={onSortChange}
+            className="w-full sm:w-auto"
+            wrapperClassName="flex-1 sm:flex-none"
+          />
+          <button
+            type="button"
+            onClick={() => onChange({ sortOrder: filters.sortOrder === 'asc' ? 'desc' : 'asc' })}
+            aria-label={filters.sortOrder === 'asc' ? t('filters.ascending', 'Ascending') : t('filters.descending', 'Descending')}
+            title={filters.sortOrder === 'asc' ? t('filters.ascending', 'Ascending') : t('filters.descending', 'Descending')}
+            className="p-3 rounded-xl bg-surface-800/60 text-surface-300 hover:text-surface-50 hover:bg-surface-700/60 transition-colors flex-shrink-0"
+          >
+            {filters.sortOrder === 'asc' ? <ArrowUpNarrowWide className="w-4 h-4" /> : <ArrowDownWideNarrow className="w-4 h-4" />}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

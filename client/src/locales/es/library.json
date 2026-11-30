@@ -151,7 +151,11 @@
     "openIn": "Abrir en",
     "protect": "Proteger",
     "protectItem": "Proteger elemento",
-    "removeProtection": "Quitar protección"
+    "removeProtection": "Quitar protección",
+    "removeFromQueue": "Quitar de la cola",
+    "deleteNow": "Eliminar ahora",
+    "deleteNowDisabled": "Configura Sonarr/Radarr en Ajustes para poder eliminar",
+    "actions": "Acciones"
   },
   "pagination": {
     "showing": "Mostrando <0>{{from}}</0> a <1>{{to}}</1> de <2>{{total}}</2> elementos"
@@ -301,7 +305,10 @@
     "syncGenericError": "Se produjo un error durante la sincronización",
     "unprotectedMsg_one": "{{count}} elemento desprotegido",
     "unprotectedMsg_many": "{{count}} elementos desprotegidos",
-    "unprotectedMsg_other": "{{count}} elemento(s) desprotegido(s)"
+    "unprotectedMsg_other": "{{count}} elemento(s) desprotegido(s)",
+    "removedFromQueueTitle": "Quitado de la cola",
+    "removedFromQueueMsg": "\"{{title}}\" ya no se eliminará",
+    "removeFromQueueFailed": "No se pudo quitar de la cola"
   },
   "viewers": {
     "episodes": "{{watched}} episodios",
