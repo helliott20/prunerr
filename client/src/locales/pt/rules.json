@@ -351,6 +351,12 @@
     "templateDescription": "Remove os episódios depois de vistos e mantém o resto da série. Funciona mesmo enquanto ainda se está a ver.",
     "easyHint": "Quer manter as séries e limpar só os episódios já vistos?",
     "easyHintAction": "Criar uma regra de episódios",
-    "wholeItem": "Filmes e séries inteiros"
+    "wholeItem": "Filmes e séries inteiros",
+    "removePerson": "Remover {{name}}",
+    "owner": "Proprietário",
+    "pickPeople": "Escolher pessoas…",
+    "addPerson": "Adicionar outra pessoa…",
+    "searchPeople": "Pesquisar pessoas",
+    "noMorePeople": "Já estão todos escolhidos"
   }
 }

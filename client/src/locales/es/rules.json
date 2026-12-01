@@ -351,6 +351,12 @@
     "templateDescription": "Elimina los episodios una vez vistos y conserva el resto de la serie. Funciona aunque aún se esté viendo.",
     "easyHint": "¿Quieres conservar las series y borrar solo los episodios vistos?",
     "easyHintAction": "Crear una regla de episodios",
-    "wholeItem": "Películas y series completas"
+    "wholeItem": "Películas y series completas",
+    "removePerson": "Quitar a {{name}}",
+    "owner": "Propietario",
+    "pickPeople": "Elegir personas…",
+    "addPerson": "Añadir otra persona…",
+    "searchPeople": "Buscar personas",
+    "noMorePeople": "Ya están todos elegidos"
   }
 }

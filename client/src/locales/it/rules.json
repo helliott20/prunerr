@@ -351,6 +351,12 @@
     "templateDescription": "Rimuove gli episodi una volta visti e mantiene il resto della serie. Funziona anche mentre si sta ancora guardando.",
     "easyHint": "Vuoi mantenere le serie e rimuovere solo gli episodi già visti?",
     "easyHintAction": "Crea una regola sugli episodi",
-    "wholeItem": "Film e serie interi"
+    "wholeItem": "Film e serie interi",
+    "removePerson": "Rimuovi {{name}}",
+    "owner": "Proprietario",
+    "pickPeople": "Scegli le persone…",
+    "addPerson": "Aggiungi un'altra persona…",
+    "searchPeople": "Cerca persone",
+    "noMorePeople": "Sono già stati scelti tutti"
   }
 }

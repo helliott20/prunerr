@@ -345,6 +345,12 @@
     "templateDescription": "Verwijdert afleveringen zodra ze bekeken zijn en houdt de rest van de serie. Werkt ook terwijl iemand nog bezig is.",
     "easyHint": "Series houden en alleen bekeken afleveringen opruimen?",
     "easyHintAction": "Afleveringsregel instellen",
-    "wholeItem": "Hele films en series"
+    "wholeItem": "Hele films en series",
+    "removePerson": "{{name}} verwijderen",
+    "owner": "Eigenaar",
+    "pickPeople": "Kies personen…",
+    "addPerson": "Nog iemand toevoegen…",
+    "searchPeople": "Personen zoeken",
+    "noMorePeople": "Iedereen is al gekozen"
   }
 }

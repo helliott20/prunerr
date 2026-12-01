@@ -345,6 +345,12 @@
     "templateDescription": "Entfernt Episoden, sobald sie gesehen wurden, und behält den Rest der Serie. Funktioniert auch, während noch geschaut wird.",
     "easyHint": "Serien behalten und nur gesehene Episoden entfernen?",
     "easyHintAction": "Episodenregel einrichten",
-    "wholeItem": "Ganze Filme und Serien"
+    "wholeItem": "Ganze Filme und Serien",
+    "removePerson": "{{name}} entfernen",
+    "owner": "Besitzer",
+    "pickPeople": "Personen wählen…",
+    "addPerson": "Weitere Person hinzufügen…",
+    "searchPeople": "Personen suchen",
+    "noMorePeople": "Alle sind bereits ausgewählt"
   }
 }

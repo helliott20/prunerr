@@ -351,6 +351,12 @@
     "templateDescription": "Supprime les épisodes une fois vus et garde le reste de la série. Fonctionne même en cours de visionnage.",
     "easyHint": "Garder les séries et ne supprimer que les épisodes vus ?",
     "easyHintAction": "Créer une règle d’épisodes",
-    "wholeItem": "Films et séries entiers"
+    "wholeItem": "Films et séries entiers",
+    "removePerson": "Retirer {{name}}",
+    "owner": "Propriétaire",
+    "pickPeople": "Choisir des personnes…",
+    "addPerson": "Ajouter une autre personne…",
+    "searchPeople": "Rechercher des personnes",
+    "noMorePeople": "Tout le monde est déjà choisi"
   }
 }
