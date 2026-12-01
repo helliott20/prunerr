@@ -96,7 +96,15 @@
       "protected": "Elemento protetto",
       "ruleMatched": "Corrispondenza con una regola",
       "scanned": "Scansione libreria",
-      "unprotected": "Protezione elemento rimossa"
+      "unprotected": "Protezione elemento rimossa",
+      "episodesWatched_one": "Ha visto {{count}} episodio",
+      "episodesWatched_other": "Ha visto {{count}} episodi",
+      "episodesStarted_one": "Ha iniziato {{count}} episodio",
+      "episodesStarted_other": "Ha iniziato {{count}} episodi",
+      "movieWatched": "Visto",
+      "movieStarted": "Ha iniziato a guardare",
+      "episodeWatched": "Ha visto {{episode}}",
+      "episodeStarted": "Ha iniziato {{episode}}"
     },
     "actor": {
       "rule": "Regola",

@@ -151,7 +151,11 @@
     "openIn": "Abrir em",
     "protect": "Proteger",
     "protectItem": "Proteger item",
-    "removeProtection": "Remover proteção"
+    "removeProtection": "Remover proteção",
+    "removeFromQueue": "Remover da fila",
+    "deleteNow": "Eliminar agora",
+    "deleteNowDisabled": "Configure o Sonarr/Radarr nas Definições para ativar a eliminação",
+    "actions": "Ações"
   },
   "pagination": {
     "showing": "A mostrar <0>{{from}}</0> a <1>{{to}}</1> de <2>{{total}}</2> itens"
@@ -187,7 +191,8 @@
       "downloading": "",
       "missing": "",
       "queued": "",
-      "upgradable": ""
+      "upgradable": "",
+      "watched": "Vistos"
     },
     "heading": "",
     "missingCount_one": "",
@@ -248,7 +253,13 @@
     "unmonitored": "",
     "unreachable": "",
     "updated": "",
-    "upgradable": ""
+    "upgradable": "",
+    "watchedBy": "Visto por",
+    "watchedByCount_one": "{{count}} pessoa",
+    "watchedByCount_other": "{{count}} pessoas",
+    "partlyWatched": "começado {{when}}",
+    "playCount_one": "×{{count}}",
+    "playCount_other": "×{{count}}"
   },
   "status": {
     "active": "Ativo",
@@ -273,7 +284,24 @@
     "hideEpisodes": "",
     "showEpisodes_one": "",
     "showEpisodes_many": "",
-    "showEpisodes_other": ""
+    "showEpisodes_other": "",
+    "notFinished": "não terminado",
+    "playCount_one": "{{count}} reprodução",
+    "playCount_other": "{{count}} reproduções",
+    "noMatches": "Nenhuma atividade corresponde a estes filtros",
+    "clearFilters": "Limpar filtros",
+    "filters": {
+      "search": "Pesquisar atividade, pessoas ou episódios",
+      "label": "Filtrar atividade",
+      "all": "Tudo",
+      "watches": "Visualizações",
+      "queue": "Fila e exclusões",
+      "rules": "Regras",
+      "protection": "Proteção",
+      "downloads": "Downloads",
+      "scans": "Verificações",
+      "other": "Outros"
+    }
   },
   "toasts": {
     "addedToQueueMsg_one": "{{count}} item adicionado à fila de eliminação",
@@ -301,7 +329,10 @@
     "syncGenericError": "Ocorreu um erro durante a sincronização",
     "unprotectedMsg_one": "{{count}} item desprotegido",
     "unprotectedMsg_many": "{{count}} de itens desprotegidos",
-    "unprotectedMsg_other": "{{count}} item(ns) desprotegido(s)"
+    "unprotectedMsg_other": "{{count}} item(ns) desprotegido(s)",
+    "removedFromQueueTitle": "Removido da fila",
+    "removedFromQueueMsg": "\"{{title}}\" já não será eliminado",
+    "removeFromQueueFailed": "Não foi possível remover da fila"
   },
   "viewers": {
     "episodes": "{{watched}} episódios",

@@ -17,6 +17,7 @@ import {
 } from '@/services/api';
 import { mediaServerName } from '@/lib/mediaServer';
 import type {
+  WebhookHeader,
   EpisodeDeletionRequest,
   LibraryFilters,
   HistoryFilters,
@@ -107,6 +108,16 @@ export function useLibraryItem(id: string) {
  * so it is only enabled on the detail view of a TV item and refreshes on a
  * slow cadence to keep download progress moving without hammering Sonarr.
  */
+/** Media server plays of an item, for the activity timeline. */
+export function useItemPlays(id: string) {
+  return useQuery({
+    queryKey: ['library', id, 'plays'] as const,
+    queryFn: () => libraryApi.getPlays(id),
+    enabled: !!id,
+    staleTime: 60_000,
+  });
+}
+
 export function useSonarrDetail(id: string, enabled = true) {
   return useQuery({
     queryKey: queryKeys.sonarrDetail(id),
@@ -432,7 +443,7 @@ export function useSaveSettings() {
 
 export function useTestWebhook() {
   return useMutation({
-    mutationFn: (body: { url: string; secret?: string; event?: string }) => webhooksApi.test(body),
+    mutationFn: (body: { url: string; secret?: string; headers?: WebhookHeader[]; event?: string }) => webhooksApi.test(body),
   });
 }
 

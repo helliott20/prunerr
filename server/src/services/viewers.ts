@@ -38,7 +38,7 @@ function namesOnly(item: MediaItem): ViewerProgress[] {
 }
 
 /** A show's plays from the history cache: by its own key and by its title. */
-function showPlays(item: MediaItem): WatchHistoryCacheEntry[] {
+export function showPlays(item: MediaItem): WatchHistoryCacheEntry[] {
   const plays = item.plex_id ? watchHistoryCache.getByRatingKey(item.plex_id) : [];
   if (!item.title) return plays;
   const seen = new Set(plays.map((p) => p.session_id ?? `${p.username}|${p.stopped_at}`));
@@ -92,4 +92,37 @@ export function viewersFor(item: MediaItem, recentDays: number, now: Date = new 
     });
   }
   return [...people.values()].sort(byLatest);
+}
+
+/** One media server play of an item, for the activity timeline. */
+export interface ItemPlay {
+  user: string;
+  stoppedAt: string;
+  watched: boolean;
+  /** Episode title for a show; the item title for a movie. */
+  title: string | null;
+  seasonNumber: number | null;
+  episodeNumber: number | null;
+}
+
+/** Most plays the timeline is sent; older ones are dropped. */
+const MAX_ITEM_PLAYS = 1000;
+
+/** An item's plays from the history cache, newest first. */
+export function itemPlays(item: MediaItem): ItemPlay[] {
+  const plays = item.type === 'show'
+    ? showPlays(item)
+    : item.plex_id ? watchHistoryCache.getByRatingKey(item.plex_id) : [];
+  return plays
+    .filter((p) => p.username && !Number.isNaN(new Date(p.stopped_at).getTime()))
+    .sort((a, b) => new Date(b.stopped_at).getTime() - new Date(a.stopped_at).getTime())
+    .slice(0, MAX_ITEM_PLAYS)
+    .map((p) => ({
+      user: p.username,
+      stoppedAt: new Date(p.stopped_at).toISOString(),
+      watched: p.watched,
+      title: p.media_title,
+      seasonNumber: p.season_number,
+      episodeNumber: p.episode_number,
+    }));
 }

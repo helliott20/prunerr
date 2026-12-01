@@ -93,7 +93,8 @@
     "selectAll": "Select All",
     "selectedCount_one": "{{count}} of {{total}} selected",
     "selectedCount_other": "{{count}} of {{total}} selected",
-    "showingRange": "Showing {{start}}-{{end}} of {{total}}"
+    "showingRange": "Showing {{start}}-{{end}} of {{total}}",
+    "selectAllMatching": "Select all matching"
   },
   "toasts": {
     "deletedSuccessMsg": "\"{{title}}\" has been deleted ({{size}} freed)",
@@ -106,5 +107,35 @@
     "someItemsFailedMsg_one": "{{count}} item could not be removed",
     "someItemsFailedMsg_other": "{{count}} item(s) could not be removed",
     "someItemsFailedTitle": "Some items failed"
+  },
+  "filters": {
+    "all": "All",
+    "movies": "Movies",
+    "tvShows": "TV Shows",
+    "episodes": "Episodes",
+    "searchLabel": "Search the queue",
+    "searchPlaceholder": "Search titles or rules...",
+    "resultCount": "{{count}} of {{total}}",
+    "clearSearch": "Clear search",
+    "statusLabel": "Status",
+    "allStatus": "Any status",
+    "ready": "Ready to delete",
+    "waiting": "In grace period",
+    "ruleLabel": "Rule",
+    "allRules": "Any rule",
+    "manual": "Queued by hand",
+    "sortBy": "Sort by",
+    "ascending": "Ascending",
+    "descending": "Descending",
+    "noMatchesTitle": "No queued items match",
+    "noMatchesDesc": "Try a different search or clear the filters to see the whole queue.",
+    "clear": "Clear filters",
+    "sort": {
+      "daysLeft": "Days left",
+      "size": "Size",
+      "queuedAt": "Queued date",
+      "title": "Title",
+      "rule": "Rule"
+    }
   }
 }

@@ -149,6 +149,8 @@ interface PlexHistoryXmlEntry {
   '@_viewedAt'?: string;
   '@_title'?: string;
   '@_grandparentTitle'?: string;
+  '@_parentIndex'?: string;
+  '@_index'?: string;
 }
 
 /**
@@ -156,6 +158,18 @@ interface PlexHistoryXmlEntry {
  * imports keep compiling; note that the account is now `accountKey: string`.
  */
 export type PlexHistoryEntry = MediaServerHistoryEntry;
+
+/** Season/episode numbers of an episode history row, when Plex sends both. */
+function episodeNumbers(
+  type: string | undefined,
+  parentIndex: string | undefined,
+  index: string | undefined
+): { seasonNumber?: number; episodeNumber?: number } {
+  if (type !== 'episode') return {};
+  const season = parentIndex !== undefined ? parseInt(parentIndex, 10) : NaN;
+  const episode = index !== undefined ? parseInt(index, 10) : NaN;
+  return Number.isFinite(season) && Number.isFinite(episode) ? { seasonNumber: season, episodeNumber: episode } : {};
+}
 
 const PLEX_LIBRARY_PAGE_SIZE = 100;
 const PLEX_ENTITY_EXPANSION_LIMIT = 50000;
@@ -503,6 +517,7 @@ export class PlexService implements MediaServerService {
       viewedAt: parseInt(viewedAt, 10),
       title: row['@_title'],
       grandparentTitle: row['@_grandparentTitle'],
+      ...episodeNumbers(row['@_type'], row['@_parentIndex'], row['@_index']),
     };
   }
 

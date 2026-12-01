@@ -497,6 +497,12 @@
     "secretLabel": "Signing secret (optional)",
     "secretPlaceholder": "Used to sign requests with X-Prunerr-Signature",
     "sendTest": "Send test",
-    "title": "Outbound Webhooks"
+    "title": "Outbound Webhooks",
+    "headersLabel": "Headers (optional)",
+    "headerName": "Header name",
+    "headerValue": "Header value",
+    "addHeader": "Add header",
+    "removeHeader": "Remove header",
+    "headersHint": "Sent with every request, e.g. Authorization for an authenticated ntfy topic. Content-Type and the X-Prunerr headers are always set by Prunerr."
   }
 }

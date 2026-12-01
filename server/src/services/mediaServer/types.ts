@@ -62,6 +62,9 @@ export interface MediaServerHistoryEntry {
   viewedAt: number;
   title?: string;
   grandparentTitle?: string;
+  /** Episodes: season and episode number, when the server reports them. */
+  seasonNumber?: number;
+  episodeNumber?: number;
 }
 
 export interface GetWatchHistoryOptions {

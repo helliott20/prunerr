@@ -33,6 +33,12 @@ export interface MediaItem {
   watchedBy?: string[];
   resolution?: string;
   codec?: string;
+  /** In-progress show that Settings → Safety keeps rules away from. */
+  inProgressProtected?: boolean;
+  /** Queued items only: what deleting it will do. */
+  deletionAction?: DeletionAction;
+  /** Queued items only: whether deleting it resets the Seerr request. */
+  resetOverseerr?: boolean;
 }
 
 // Library
@@ -126,8 +132,46 @@ export interface Rule {
   deletionAction?: DeletionAction;
   resetOverseerr?: boolean;
   priority?: number;
+  /** Set for rules that queue a show's watched episodes instead of the whole show. */
+  episodeOptions?: EpisodeRuleOptions | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Which watched episodes an episode rule queues. */
+export interface EpisodeRuleOptions {
+  /** Whose finished play counts: anyone's, or every one of `users`. */
+  watchedBy: 'anyone' | 'all';
+  users: string[];
+  /** Days since anyone last played the episode. */
+  daysSinceWatched: number;
+  /** Only queue a season once every episode in it qualifies. */
+  wholeSeasons: boolean;
+}
+
+/** POST /api/rules/preview-episodes */
+export interface EpisodeRulePreview {
+  showsChecked: number;
+  showsMatched: number;
+  showsProtected: number;
+  showsUnavailable: number;
+  episodesMatched: number;
+  alreadyQueued: number;
+  storageFreedGB: number;
+  shows: Array<{
+    id: number;
+    title: string;
+    posterUrl: string | null;
+    size: number;
+    episodes: Array<{
+      code: string;
+      title: string;
+      size: number;
+      alreadyQueued: boolean;
+      watchedBy: string[];
+      lastPlayed: string | null;
+    }>;
+  }>;
 }
 
 // Queue
@@ -396,6 +440,13 @@ export interface WebhookTarget {
   events: NotificationEventName[];
   enabled: boolean;
   secret?: string;
+  /** Extra request headers, e.g. Authorization. */
+  headers?: WebhookHeader[];
+}
+
+export interface WebhookHeader {
+  name: string;
+  value: string;
 }
 
 export interface DiskPressureSettings {
@@ -624,6 +675,17 @@ export interface SonarrEpisodeSummary {
   file?: SonarrEpisodeFileSummary;
   download?: SonarrEpisodeDownload;
   queued?: SonarrEpisodeQueued;
+  /** Who played this episode on the media server, most recent first. */
+  watchedBy?: SonarrEpisodeViewer[];
+}
+
+/** One person's watching of one episode. */
+export interface SonarrEpisodeViewer {
+  user: string;
+  lastWatched: string;
+  /** True once any of their plays finished. */
+  watched: boolean;
+  plays: number;
 }
 
 export interface SonarrSeasonSummary {
@@ -780,4 +842,14 @@ export interface ForecastResult {
   scanEnabled: boolean;
   autoProcess: boolean;
   diskPressureActive: boolean;
+}
+
+/** One media server play of an item (GET /api/library/:id/plays). */
+export interface ItemPlay {
+  user: string;
+  stoppedAt: string;
+  watched: boolean;
+  title: string | null;
+  seasonNumber: number | null;
+  episodeNumber: number | null;
 }

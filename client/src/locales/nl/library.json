@@ -139,7 +139,11 @@
     "openIn": "Openen in",
     "protect": "Beschermen",
     "protectItem": "Item beschermen",
-    "removeProtection": "Bescherming verwijderen"
+    "removeProtection": "Bescherming verwijderen",
+    "removeFromQueue": "Uit wachtrij halen",
+    "deleteNow": "Nu verwijderen",
+    "deleteNowDisabled": "Stel Sonarr/Radarr in bij Instellingen om te kunnen verwijderen",
+    "actions": "Acties"
   },
   "pagination": {
     "showing": "<0>{{from}}</0> tot <1>{{to}}</1> van <2>{{total}}</2> items worden weergegeven"
@@ -174,7 +178,8 @@
       "downloading": "",
       "missing": "",
       "queued": "",
-      "upgradable": ""
+      "upgradable": "",
+      "watched": "Bekeken"
     },
     "heading": "",
     "missingCount_one": "",
@@ -228,7 +233,13 @@
     "unmonitored": "",
     "unreachable": "",
     "updated": "",
-    "upgradable": ""
+    "upgradable": "",
+    "watchedBy": "Bekeken door",
+    "watchedByCount_one": "{{count}} persoon",
+    "watchedByCount_other": "{{count}} personen",
+    "partlyWatched": "begonnen {{when}}",
+    "playCount_one": "×{{count}}",
+    "playCount_other": "×{{count}}"
   },
   "status": {
     "active": "Actief",
@@ -252,7 +263,24 @@
     "emptyTitle": "Nog geen activiteit geregistreerd voor dit item",
     "hideEpisodes": "",
     "showEpisodes_one": "",
-    "showEpisodes_other": ""
+    "showEpisodes_other": "",
+    "notFinished": "niet uitgekeken",
+    "playCount_one": "{{count}} keer afgespeeld",
+    "playCount_other": "{{count}} keer afgespeeld",
+    "noMatches": "Geen activiteit komt overeen met deze filters",
+    "clearFilters": "Filters wissen",
+    "filters": {
+      "search": "Zoek activiteit, personen of afleveringen",
+      "label": "Activiteit filteren",
+      "all": "Alles",
+      "watches": "Kijken",
+      "queue": "Wachtrij & verwijderingen",
+      "rules": "Regels",
+      "protection": "Bescherming",
+      "downloads": "Downloads",
+      "scans": "Scans",
+      "other": "Overig"
+    }
   },
   "toasts": {
     "addedToQueueMsg_one": "{{count}} item toegevoegd aan verwijderingswachtrij",
@@ -275,7 +303,10 @@
     "syncFailedTitle": "Synchronisatie mislukt",
     "syncGenericError": "Er is een fout opgetreden tijdens het synchroniseren",
     "unprotectedMsg_one": "{{count}} item-bescherming opgeheven",
-    "unprotectedMsg_other": "{{count}} item(s)-bescherming opgeheven"
+    "unprotectedMsg_other": "{{count}} item(s)-bescherming opgeheven",
+    "removedFromQueueTitle": "Uit wachtrij gehaald",
+    "removedFromQueueMsg": "\"{{title}}\" wordt niet meer verwijderd",
+    "removeFromQueueFailed": "Kon niet uit de wachtrij halen"
   },
   "viewers": {
     "episodes": "{{watched}} afleveringen",

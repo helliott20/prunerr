@@ -282,7 +282,8 @@
     "failedMsg": "No se pudo ejecutar la regla",
     "failedTitle": "La regla falló",
     "noMatchesMsg": "\"{{name}}\" no coincidió con ningún elemento",
-    "noMatchesTitle": "Sin coincidencias"
+    "noMatchesTitle": "Sin coincidencias",
+    "executedEpisodesMsg": "\"{{name}}\" encontró {{matched}} episodio(s) visto(s), {{processed}} nuevos en cola"
   },
   "user": {
     "days": "días",
@@ -306,5 +307,42 @@
     "placeholder": "",
     "removed": "",
     "shows": ""
+  },
+  "episodes": {
+    "removeLabel": "Qué eliminar",
+    "wholeShow": "La serie completa",
+    "watchedEpisodes": "Episodios vistos",
+    "removeHint": "Pone en cola los episodios terminados, aunque se siga viendo la serie. Las condiciones de abajo eligen las series.",
+    "wholeShowHint": "Pone en cola la serie completa cuando coincide.",
+    "showConditions": "Solo series que coincidan (opcional)",
+    "watchedByLabel": "Visto por",
+    "anyone": "Cualquiera",
+    "everyoneNamed": "Todos los que elija",
+    "everyoneHint": "Un episodio espera hasta que cada persona elegida lo haya terminado.",
+    "people": "Personas",
+    "addName": "Añadir un nombre",
+    "pickSomeone": "Elige al menos una persona.",
+    "waitLabel": "Esperar tras la última reproducción",
+    "days": "días",
+    "waitHint": "Se cuenta desde la última vez que alguien reprodujo el episodio, así que volver a verlo reinicia la espera.",
+    "wholeSeasons": "Solo temporadas completas",
+    "wholeSeasonsHint": "Esperar a que todos los episodios de una temporada cumplan y luego poner la temporada en cola.",
+    "alreadyQueued": "{{count}} ya en cola",
+    "showsProtected_one": "{{count}} serie protegida omitida",
+    "showsProtected_other": "{{count}} series protegidas omitidas",
+    "showsUnavailable_one": "{{count}} serie no encontrada en Sonarr",
+    "showsUnavailable_other": "{{count}} series no encontradas en Sonarr",
+    "noneYet": "Aún no coincide ningún episodio visto.",
+    "showSummary_one": "{{count}} episodio",
+    "showSummary_other": "{{count}} episodios",
+    "queued": "en cola",
+    "summaryAnyone": "alguien",
+    "summary": "Episodios vistos: {{days}} días después de que {{who}} los viera",
+    "summarySeasons": "temporadas completas",
+    "previewLabel": "{{episodes}} en {{shows}}",
+    "episodeWord_one": "episodio",
+    "episodeWord_other": "episodios",
+    "showSummaryShows_one": "{{count}} serie",
+    "showSummaryShows_other": "{{count}} series"
   }
 }

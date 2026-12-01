@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import { arrLinkFor, hasArrService as hasAnyArrService } from '@/lib/links';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -14,11 +15,14 @@ import {
   MoreHorizontal,
   ExternalLink,
   Check,
+  Undo2,
+  PlayCircle,
 } from 'lucide-react';
 import { Badge } from '@/components/common/Badge';
 import { formatBytes, formatDate } from '@/lib/utils';
 import { useMarkForDeletion, useProtectItem, useUnprotectItem, useSettings } from '@/hooks/useApi';
 import { DeletionOptionsModal, type DeletionOptions } from './DeletionOptionsModal';
+import { useQueuedItemActions } from './useQueuedItemActions';
 import type { MediaItem, Settings } from '@/types';
 
 interface MediaTableProps {
@@ -238,6 +242,8 @@ function MediaRow({ item, onRefetch, isMenuOpen, onMenuToggle, onMenuClose, isSe
   const protectMutation = useProtectItem();
   const unprotectMutation = useUnprotectItem();
   const { data: settings } = useSettings();
+  const queued = useQueuedItemActions(item, { onDone: onRefetch, onMenuClose });
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
 
   const TypeIcon = item.type === 'movie' ? Film : Tv;
 
@@ -389,6 +395,8 @@ function MediaRow({ item, onRefetch, isMenuOpen, onMenuToggle, onMenuClose, isSe
           <Badge variant="accent">{t('status.protected', 'Protected')}</Badge>
         ) : item.status === 'deleted' ? (
           <Badge variant="default">{t('status.deleted', 'Deleted')}</Badge>
+        ) : item.inProgressProtected && !item.isProtected ? (
+          <InProgressBadge />
         ) : (
           <Badge variant="success">{t('status.active', 'Active')}</Badge>
         )}
@@ -397,7 +405,11 @@ function MediaRow({ item, onRefetch, isMenuOpen, onMenuToggle, onMenuClose, isSe
       {/* Actions */}
       <td className="relative">
         <button
+          ref={menuTriggerRef}
           data-menu-trigger
+          aria-haspopup="menu"
+          aria-expanded={isMenuOpen}
+          aria-label={t('menu.actions', 'Actions')}
           onClick={(e) => {
             e.stopPropagation();
             onMenuToggle();
@@ -408,7 +420,7 @@ function MediaRow({ item, onRefetch, isMenuOpen, onMenuToggle, onMenuClose, isSe
         </button>
 
         {isMenuOpen && (
-          <div data-menu-content className="absolute top-full right-0 mt-1 z-20 bg-surface-800 border border-surface-700 rounded-lg shadow-xl py-1 min-w-[180px]">
+          <FloatingRowMenu anchorRef={menuTriggerRef} onClose={onMenuClose}>
               {/* External Links */}
               {externalLinks.length > 0 && (
                 <>
@@ -449,8 +461,31 @@ function MediaRow({ item, onRefetch, isMenuOpen, onMenuToggle, onMenuClose, isSe
                 <Shield className="w-4 h-4 text-accent-text" />
                 {item.isProtected ? t('menu.removeProtection', 'Remove Protection') : t('menu.protect', 'Protect')}
               </button>
-          </div>
+              {item.status === 'queued' && (
+                <>
+                  <div className="border-t border-surface-700 my-1" />
+                  <button
+                    onClick={queued.removeFromQueue}
+                    disabled={queued.isRemoving}
+                    className="w-full px-3 py-2 text-left text-sm text-surface-200 hover:bg-surface-700 flex items-center gap-2 disabled:opacity-50"
+                  >
+                    <Undo2 className="w-4 h-4 text-surface-400" />
+                    {t('menu.removeFromQueue', 'Remove from Queue')}
+                  </button>
+                  <button
+                    onClick={queued.deleteNow}
+                    disabled={!hasArrService}
+                    title={hasArrService ? undefined : t('menu.deleteNowDisabled', 'Configure Sonarr/Radarr in Settings to enable deletion')}
+                    className="w-full px-3 py-2 text-left text-sm text-ruby-text hover:bg-surface-700 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    {t('menu.deleteNow', 'Delete Now')}
+                  </button>
+                </>
+              )}
+          </FloatingRowMenu>
         )}
+        {queued.modal}
 
         {/* Deletion Options Modal */}
         <DeletionOptionsModal
@@ -467,6 +502,90 @@ function MediaRow({ item, onRefetch, isMenuOpen, onMenuToggle, onMenuClose, isSe
   );
 }
 
+function InProgressBadge() {
+  const { t } = useTranslation('library');
+  return (
+    <Badge
+      variant="violet"
+      title={t('detail.inProgressHint', 'Someone is part-way through this show, so rules will leave it alone')}
+    >
+      <PlayCircle className="w-3 h-3" />
+      {t('status.inProgress', 'In progress')}
+    </Badge>
+  );
+}
+
+/**
+ * The row's action menu, portalled to <body> and placed `fixed` next to its
+ * trigger. Inside the table it was clipped by the scroll container, which
+ * made a short (1-3 row) table scroll instead of showing the menu. It opens
+ * upwards when there isn't room below.
+ */
+function FloatingRowMenu({ anchorRef, onClose, children }: { anchorRef: RefObject<HTMLElement>; onClose: () => void; children: ReactNode }) {
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // Close on a click anywhere outside the menu and its trigger (the trigger
+  // toggles it itself), or on Escape.
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (menuRef.current?.contains(target) || anchorRef.current?.contains(target)) return;
+      onClose();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+        anchorRef.current?.focus({ preventScroll: true });
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [anchorRef, onClose]);
+
+  useLayoutEffect(() => {
+    const place = () => {
+      const anchor = anchorRef.current;
+      const menu = menuRef.current;
+      if (!anchor || !menu) return;
+      const r = anchor.getBoundingClientRect();
+      const gap = 4;
+      const pad = 8;
+      const below = window.innerHeight - r.bottom;
+      const up = below < menu.offsetHeight + gap + pad && r.top > below;
+      const top = up ? r.top - gap - menu.offsetHeight : r.bottom + gap;
+      const left = Math.min(Math.max(pad, r.right - menu.offsetWidth), window.innerWidth - menu.offsetWidth - pad);
+      menu.style.top = `${Math.max(pad, top)}px`;
+      menu.style.left = `${left}px`;
+      menu.style.visibility = 'visible';
+    };
+    place();
+    // Capture phase: the app scrolls <main>, not the window.
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [anchorRef]);
+
+  return createPortal(
+    <div
+      ref={menuRef}
+      role="menu"
+      data-menu-content
+      style={{ position: 'fixed', top: 0, left: 0, visibility: 'hidden' }}
+      className="z-50 bg-surface-800 border border-surface-700 rounded-lg shadow-xl py-1 min-w-[180px]"
+    >
+      {children}
+    </div>,
+    document.body
+  );
+}
+
 // ────────────────── Mobile Card Layout ──────────────────
 
 function MobileMediaCard({ item, onRefetch, isMenuOpen, onMenuToggle, onMenuClose, isSelected, hasSelection, onToggleSelect, selectable = true }: MediaRowProps) {
@@ -476,6 +595,7 @@ function MobileMediaCard({ item, onRefetch, isMenuOpen, onMenuToggle, onMenuClos
   const protectMutation = useProtectItem();
   const unprotectMutation = useUnprotectItem();
   const { data: settings } = useSettings();
+  const queued = useQueuedItemActions(item, { onDone: onRefetch, onMenuClose });
   const TypeIcon = item.type === 'movie' ? Film : Tv;
   const hasOverseerr = Boolean(settings?.services?.overseerr?.url);
   const hasArrService = hasAnyArrService(settings);
@@ -558,6 +678,8 @@ function MobileMediaCard({ item, onRefetch, isMenuOpen, onMenuToggle, onMenuClos
                 <Badge variant="accent">{t('status.protected', 'Protected')}</Badge>
               ) : item.status === 'deleted' ? (
                 <Badge variant="default">{t('status.deleted', 'Deleted')}</Badge>
+              ) : item.inProgressProtected && !item.isProtected ? (
+                <InProgressBadge />
               ) : (
                 <Badge variant="success">{t('status.active', 'Active')}</Badge>
               )}
@@ -588,8 +710,29 @@ function MobileMediaCard({ item, onRefetch, isMenuOpen, onMenuToggle, onMenuClos
             <Shield className="w-4 h-4 text-accent-text" />
             {item.isProtected ? t('menu.removeProtection', 'Remove Protection') : t('menu.protect', 'Protect')}
           </button>
+          {item.status === 'queued' && (
+            <>
+              <button
+                onClick={queued.removeFromQueue}
+                disabled={queued.isRemoving}
+                className="w-full px-3 py-2.5 text-left text-sm text-surface-200 hover:bg-surface-700 flex items-center gap-2 disabled:opacity-50"
+              >
+                <Undo2 className="w-4 h-4 text-surface-400" />
+                {t('menu.removeFromQueue', 'Remove from Queue')}
+              </button>
+              <button
+                onClick={queued.deleteNow}
+                disabled={!hasArrService}
+                className="w-full px-3 py-2.5 text-left text-sm text-ruby-text hover:bg-surface-700 flex items-center gap-2 disabled:opacity-50"
+              >
+                <Trash2 className="w-4 h-4" />
+                {t('menu.deleteNow', 'Delete Now')}
+              </button>
+            </>
+          )}
         </div>
       )}
+      {queued.modal}
 
       <DeletionOptionsModal
         isOpen={showDeletionModal}

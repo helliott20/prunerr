@@ -1,5 +1,6 @@
 import axios, { AxiosError, AxiosInstance } from 'axios';
 import type {
+  WebhookHeader,
   MediaItem,
   LibraryFilters,
   LibraryResponse,
@@ -23,6 +24,9 @@ import type {
   ScanCadenceRun,
   StorageSnapshot,
   SonarrSeriesDetailResponse,
+  EpisodeRuleOptions,
+  EpisodeRulePreview,
+  ItemPlay,
   EpisodeDeletionRequest,
   EpisodeDeletionResult,
 } from '@/types';
@@ -111,6 +115,11 @@ export const libraryApi = {
   getItem: async (id: string): Promise<MediaItem> => {
     const { data } = await api.get<ApiResponse<MediaItem>>(`/library/${id}`);
     return data.data!;
+  },
+
+  getPlays: async (id: string): Promise<ItemPlay[]> => {
+    const { data } = await api.get<ApiResponse<ItemPlay[]>>(`/library/${id}/plays`);
+    return data.data ?? [];
   },
 
   getSonarrDetail: async (id: string): Promise<SonarrSeriesDetailResponse> => {
@@ -372,6 +381,17 @@ export const rulesApi = {
   // Preview a v2 condition tree
   previewV2: async (body: RulePreviewV2Body): Promise<RulePreviewResult> => {
     const { data } = await api.post<ApiResponse<RulePreviewResult>>('/rules/preview', body);
+    return data.data!;
+  },
+
+  // What an episode rule would queue right now
+  previewEpisodes: async (body: {
+    root?: unknown;
+    libraryKeys?: string[];
+    episodeOptions: EpisodeRuleOptions;
+    deletionAction?: string;
+  }): Promise<EpisodeRulePreview> => {
+    const { data } = await api.post<ApiResponse<EpisodeRulePreview>>('/rules/preview-episodes', body);
     return data.data!;
   },
 
@@ -739,7 +759,7 @@ export const settingsApi = {
 
 // Webhook APIs
 export const webhooksApi = {
-  test: async (body: { url: string; secret?: string; event?: string }): Promise<{ status?: number }> => {
+  test: async (body: { url: string; secret?: string; headers?: WebhookHeader[]; event?: string }): Promise<{ status?: number }> => {
     const { data } = await api.post<ApiResponse<{ status?: number }> & { message?: string }>(
       '/webhooks/test',
       body

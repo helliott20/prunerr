@@ -31,7 +31,8 @@ import { openSseStream } from '../utils/sse';
 import { formatBytes } from '../utils/format';
 import { toThumbnailUrl } from '../utils/posterUrl';
 import { loadInProgressConfig, isProtectedInProgress, watchProgress } from '../rules/inProgress';
-import { viewersFor } from '../services/viewers';
+import { itemPlays, showPlays, viewersFor } from '../services/viewers';
+import { episodeKey, viewersByEpisode } from '../services/episodeWatches';
 
 const router = Router();
 
@@ -71,6 +72,18 @@ const LibraryFiltersSchema = z.object({
     .optional()
     .transform((val) => (val === 'true' ? true : val === 'false' ? false : undefined)),
 });
+
+/**
+ * What a queued item's "Delete now" will do, so the Library can confirm it
+ * without a trip to the Queue. These columns aren't on the MediaItem type.
+ */
+function queuedDeletionFields(item: MediaItem): { deletionAction?: string; resetOverseerr: boolean } {
+  const row = item as MediaItem & { deletion_action?: string | null; reset_overseerr?: number | boolean | null };
+  return {
+    ...(row.deletion_action ? { deletionAction: row.deletion_action } : {}),
+    resetOverseerr: Boolean(row.reset_overseerr),
+  };
+}
 
 // GET /api/library - Get library items with filters
 router.get('/', (req: Request, res: Response) => {
@@ -140,6 +153,9 @@ router.get('/', (req: Request, res: Response) => {
     // Batch-fetch protected collections for all items on this page (single query).
     const itemIds = items.map((item) => item.id);
     const protectedCollectionsMap = collectionsRepo.findProtectedForItems(itemIds);
+    // Settings → Safety keeps rules off shows someone is part-way through.
+    // The list shows that too, so it matches the item page and rule previews.
+    const inProgress = loadInProgressConfig();
 
     // Transform items to match client expected format.
     // Derive protection status from both the item flag and collection membership.
@@ -172,6 +188,9 @@ router.get('/', (req: Request, res: Response) => {
         watchedBy: item.watched_by,
         resolution: item.resolution,
         codec: item.codec,
+        inProgressProtected: isProtectedInProgress(item, inProgress),
+        // What a "Delete now" from the list will do, for its confirmation.
+        ...(item.status === 'pending_deletion' ? queuedDeletionFields(item) : {}),
       };
     });
 
@@ -679,6 +698,29 @@ const EpisodeDeletionSchema = z.object({
   mode: z.enum(['queue', 'now']).optional(),
 });
 
+// GET /api/library/:id/plays - media server plays of an item, newest first
+//
+// From the cached watch history; for a show this is every episode play. Feeds
+// the watch events on the item's activity timeline.
+router.get('/:id/plays', (req: Request, res: Response) => {
+  try {
+    const id = parseInt(req.params['id'] as string, 10);
+    if (isNaN(id)) {
+      res.status(400).json({ success: false, error: 'Invalid ID parameter' });
+      return;
+    }
+    const item = mediaItemsRepo.getById(id);
+    if (!item) {
+      res.status(404).json({ success: false, error: 'Media item not found' });
+      return;
+    }
+    res.json({ success: true, data: itemPlays(item) });
+  } catch (error) {
+    logger.error('Failed to get plays for media item:', error);
+    res.status(500).json({ success: false, error: 'Failed to get plays' });
+  }
+});
+
 // GET /api/library/:id/sonarr - Sonarr season/episode breakdown for a show
 //
 // Live passthrough (no caching): the panel is only rendered on the detail view
@@ -767,6 +809,19 @@ router.get('/:id/sonarr', async (req: Request, res: Response) => {
       ...(qualityProfileName ? { qualityProfileName } : {}),
       ...(tagLabels ? { tagLabels } : {}),
     });
+
+    // Who watched each episode, from the cached media server history.
+    try {
+      const viewers = viewersByEpisode(showPlays(item), episodes);
+      for (const season of detail.seasons) {
+        for (const episode of season.episodes) {
+          const watchedBy = viewers.get(episodeKey(episode.seasonNumber, episode.episodeNumber));
+          if (watchedBy) episode.watchedBy = watchedBy;
+        }
+      }
+    } catch (error) {
+      logger.warn('Could not attach episode watch history:', error);
+    }
 
     res.json({
       success: true,

@@ -502,6 +502,12 @@
     "secretLabel": "Secret de signature (facultatif)",
     "secretPlaceholder": "Utilisé pour signer les requêtes avec X-Prunerr-Signature",
     "sendTest": "Envoyer un test",
-    "title": "Webhooks sortants"
+    "title": "Webhooks sortants",
+    "headersLabel": "En-têtes (facultatif)",
+    "headerName": "Nom de l'en-tête",
+    "headerValue": "Valeur de l'en-tête",
+    "addHeader": "Ajouter un en-tête",
+    "removeHeader": "Supprimer l'en-tête",
+    "headersHint": "Envoyés avec chaque requête, par ex. Authorization pour un sujet ntfy protégé. Prunerr définit toujours Content-Type et les en-têtes X-Prunerr."
   }
 }

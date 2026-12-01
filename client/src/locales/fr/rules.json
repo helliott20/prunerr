@@ -282,7 +282,8 @@
     "failedMsg": "Échec de l'exécution de la règle",
     "failedTitle": "Échec de la règle",
     "noMatchesMsg": "« {{name}} » n'a correspondu à aucun élément",
-    "noMatchesTitle": "Aucune correspondance"
+    "noMatchesTitle": "Aucune correspondance",
+    "executedEpisodesMsg": "« {{name}} » a trouvé {{matched}} épisode(s) vu(s), {{processed}} ajouté(s) à la file"
   },
   "user": {
     "days": "jours",
@@ -306,5 +307,42 @@
     "placeholder": "",
     "removed": "",
     "shows": ""
+  },
+  "episodes": {
+    "removeLabel": "Quoi supprimer",
+    "wholeShow": "La série entière",
+    "watchedEpisodes": "Épisodes vus",
+    "removeHint": "Met en file les épisodes terminés, même si la série est encore regardée. Les conditions ci-dessous choisissent les séries.",
+    "wholeShowHint": "Met toute la série en file quand elle correspond.",
+    "showConditions": "Seulement les séries qui correspondent (facultatif)",
+    "watchedByLabel": "Vu par",
+    "anyone": "N’importe qui",
+    "everyoneNamed": "Tous ceux que je choisis",
+    "everyoneHint": "Un épisode attend que chaque personne choisie l’ait terminé.",
+    "people": "Personnes",
+    "addName": "Ajouter un nom",
+    "pickSomeone": "Choisissez au moins une personne.",
+    "waitLabel": "Attendre après la dernière lecture",
+    "days": "jours",
+    "waitHint": "Compté depuis la dernière lecture de l’épisode par quiconque : le revoir relance l’attente.",
+    "wholeSeasons": "Saisons entières uniquement",
+    "wholeSeasonsHint": "Attendre que chaque épisode d’une saison corresponde, puis mettre la saison en file.",
+    "alreadyQueued": "{{count}} déjà en file",
+    "showsProtected_one": "{{count}} série protégée ignorée",
+    "showsProtected_other": "{{count}} séries protégées ignorées",
+    "showsUnavailable_one": "{{count}} série introuvable dans Sonarr",
+    "showsUnavailable_other": "{{count}} séries introuvables dans Sonarr",
+    "noneYet": "Aucun épisode vu ne correspond encore.",
+    "showSummary_one": "{{count}} épisode",
+    "showSummary_other": "{{count}} épisodes",
+    "queued": "en file",
+    "summaryAnyone": "quelqu’un",
+    "summary": "Épisodes vus : {{days}} jours après que {{who}} les a vus",
+    "summarySeasons": "saisons entières",
+    "previewLabel": "{{episodes}} dans {{shows}}",
+    "episodeWord_one": "épisode",
+    "episodeWord_other": "épisodes",
+    "showSummaryShows_one": "{{count}} série",
+    "showSummaryShows_other": "{{count}} séries"
   }
 }

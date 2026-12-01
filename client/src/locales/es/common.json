@@ -96,7 +96,15 @@
       "protected": "Elemento protegido",
       "ruleMatched": "Coincidencia por regla",
       "scanned": "Análisis de biblioteca",
-      "unprotected": "Elemento desprotegido"
+      "unprotected": "Elemento desprotegido",
+      "episodesWatched_one": "Vio {{count}} episodio",
+      "episodesWatched_other": "Vio {{count}} episodios",
+      "episodesStarted_one": "Empezó {{count}} episodio",
+      "episodesStarted_other": "Empezó {{count}} episodios",
+      "movieWatched": "Visto",
+      "movieStarted": "Empezó a verla",
+      "episodeWatched": "Vio {{episode}}",
+      "episodeStarted": "Empezó {{episode}}"
     },
     "actor": {
       "rule": "Regla",

@@ -530,7 +530,10 @@ export class JellyfinService implements MediaServerService, MediaServerUsersServ
     const episodeIds = [...new Set(entries.filter((e) => e.type === 'episode').map((e) => e.ratingKey))];
     if (episodeIds.length === 0) return;
 
-    const series = new Map<string, { seriesId?: string; seasonId?: string; seriesName?: string }>();
+    const series = new Map<
+      string,
+      { seriesId?: string; seasonId?: string; seriesName?: string; seasonNumber?: number; episodeNumber?: number }
+    >();
     try {
       for (let i = 0; i < episodeIds.length; i += SERIES_LOOKUP_BATCH) {
         const ids = episodeIds.slice(i, i + SERIES_LOOKUP_BATCH);
@@ -539,7 +542,13 @@ export class JellyfinService implements MediaServerService, MediaServerUsersServ
         });
         for (const item of response.data?.Items ?? []) {
           if (!item.Id) continue;
-          series.set(item.Id, { seriesId: item.SeriesId, seasonId: item.SeasonId, seriesName: item.SeriesName });
+          series.set(item.Id, {
+            seriesId: item.SeriesId,
+            seasonId: item.SeasonId,
+            seriesName: item.SeriesName,
+            seasonNumber: item.ParentIndexNumber,
+            episodeNumber: item.IndexNumber,
+          });
         }
       }
     } catch (error) {
@@ -553,6 +562,8 @@ export class JellyfinService implements MediaServerService, MediaServerUsersServ
       entry.grandparentRatingKey ??= info.seriesId;
       entry.parentRatingKey ??= info.seasonId;
       entry.grandparentTitle ??= info.seriesName;
+      entry.seasonNumber ??= info.seasonNumber;
+      entry.episodeNumber ??= info.episodeNumber;
     }
   }
 
@@ -625,6 +636,9 @@ export class JellyfinService implements MediaServerService, MediaServerUsersServ
             viewedAt,
             title: row.Name,
             grandparentTitle: row.SeriesName,
+            ...(row.Type === 'Episode' && row.ParentIndexNumber !== undefined && row.IndexNumber !== undefined
+              ? { seasonNumber: row.ParentIndexNumber, episodeNumber: row.IndexNumber }
+              : {}),
           });
         }
 

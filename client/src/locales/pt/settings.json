@@ -502,6 +502,12 @@
     "secretLabel": "Segredo de assinatura (opcional)",
     "secretPlaceholder": "Utilizado para assinar pedidos com X-Prunerr-Signature",
     "sendTest": "Enviar teste",
-    "title": "Webhooks de saída"
+    "title": "Webhooks de saída",
+    "headersLabel": "Cabeçalhos (opcional)",
+    "headerName": "Nome do cabeçalho",
+    "headerValue": "Valor do cabeçalho",
+    "addHeader": "Adicionar cabeçalho",
+    "removeHeader": "Remover cabeçalho",
+    "headersHint": "Enviados com cada pedido, p. ex. Authorization para um tópico ntfy protegido. O Content-Type e os cabeçalhos X-Prunerr são sempre definidos pelo Prunerr."
   }
 }

@@ -93,7 +93,8 @@
     "selectAll": "Alle auswählen",
     "selectedCount_one": "{{count}} von {{total}} ausgewählt",
     "selectedCount_other": "{{count}} von {{total}} ausgewählt",
-    "showingRange": "Zeige {{start}}-{{end}} von {{total}}"
+    "showingRange": "Zeige {{start}}-{{end}} von {{total}}",
+    "selectAllMatching": "Alle Treffer auswählen"
   },
   "toasts": {
     "deletedSuccessMsg": "\"{{title}}\" wurde gelöscht ({{size}} freigegeben)",
@@ -106,5 +107,35 @@
     "someItemsFailedMsg_one": "{{count}} Element konnte nicht entfernt werden",
     "someItemsFailedMsg_other": "{{count}} Element(e) konnten nicht entfernt werden",
     "someItemsFailedTitle": "Einige Elemente fehlgeschlagen"
+  },
+  "filters": {
+    "all": "Alle",
+    "movies": "Filme",
+    "tvShows": "Serien",
+    "episodes": "Episoden",
+    "searchLabel": "Warteschlange durchsuchen",
+    "searchPlaceholder": "Titel oder Regeln suchen...",
+    "resultCount": "{{count}} von {{total}}",
+    "clearSearch": "Suche löschen",
+    "statusLabel": "Status",
+    "allStatus": "Jeder Status",
+    "ready": "Bereit zum Löschen",
+    "waiting": "In Schonfrist",
+    "ruleLabel": "Regel",
+    "allRules": "Jede Regel",
+    "manual": "Manuell eingereiht",
+    "sortBy": "Sortieren nach",
+    "ascending": "Aufsteigend",
+    "descending": "Absteigend",
+    "noMatchesTitle": "Keine passenden Einträge",
+    "noMatchesDesc": "Versuche eine andere Suche oder setze die Filter zurück, um die ganze Warteschlange zu sehen.",
+    "clear": "Filter zurücksetzen",
+    "sort": {
+      "daysLeft": "Verbleibende Tage",
+      "size": "Größe",
+      "queuedAt": "Eingereiht am",
+      "title": "Titel",
+      "rule": "Regel"
+    }
   }
 }

@@ -85,7 +85,15 @@
       "protected": "Item beschermd",
       "ruleMatched": "Overeenkomst met regel",
       "scanned": "Bibliotheekscan",
-      "unprotected": "Bescherming item opgeheven"
+      "unprotected": "Bescherming item opgeheven",
+      "episodesWatched_one": "{{count}} aflevering bekeken",
+      "episodesWatched_other": "{{count}} afleveringen bekeken",
+      "episodesStarted_one": "{{count}} aflevering begonnen",
+      "episodesStarted_other": "{{count}} afleveringen begonnen",
+      "movieWatched": "Bekeken",
+      "movieStarted": "Begonnen met kijken",
+      "episodeWatched": "{{episode}} bekeken",
+      "episodeStarted": "{{episode}} begonnen"
     },
     "actor": {
       "rule": "Regel",

@@ -496,6 +496,12 @@
     "secretLabel": "Ondertekeningsgeheim (optioneel)",
     "secretPlaceholder": "Gebruikt om verzoeken te ondertekenen met X-Prunerr-Signature",
     "sendTest": "Test verzenden",
-    "title": "Uitgaande webhooks"
+    "title": "Uitgaande webhooks",
+    "headersLabel": "Headers (optioneel)",
+    "headerName": "Headernaam",
+    "headerValue": "Headerwaarde",
+    "addHeader": "Header toevoegen",
+    "removeHeader": "Header verwijderen",
+    "headersHint": "Worden met elk verzoek meegestuurd, bijv. Authorization voor een beveiligd ntfy-topic. Content-Type en de X-Prunerr-headers stelt Prunerr altijd zelf in."
   }
 }

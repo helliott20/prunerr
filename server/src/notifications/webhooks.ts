@@ -16,6 +16,13 @@ export interface WebhookTarget {
   enabled: boolean;
   /** Optional shared secret; when set, requests are signed with HMAC-SHA256. */
   secret?: string;
+  /** Extra request headers, e.g. `Authorization` for an authenticated ntfy topic. */
+  headers?: WebhookHeader[];
+}
+
+export interface WebhookHeader {
+  name: string;
+  value: string;
 }
 
 export interface WebhookEnvelope {
@@ -48,6 +55,44 @@ export function loadWebhookTargets(): WebhookTarget[] {
 // Sending
 // ============================================================================
 
+/** RFC 7230 token: the characters a header name may use. */
+const HEADER_NAME = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
+
+/**
+ * Headers Prunerr sets itself or that the HTTP client must own. A custom
+ * header can't replace these, so the body, its signature and the framing
+ * always match what is sent.
+ */
+const RESERVED_HEADERS = new Set([
+  'content-type',
+  'content-length',
+  'transfer-encoding',
+  'host',
+  'connection',
+  'x-prunerr-event',
+  'x-prunerr-signature',
+]);
+
+/**
+ * The custom headers that are safe to send: valid names, no reserved ones,
+ * and no CR/LF in values (header injection). Blank rows from the editor are
+ * dropped. Later rows win over earlier ones with the same name.
+ */
+export function customHeaders(headers: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!Array.isArray(headers)) return out;
+  for (const h of headers) {
+    if (!h || typeof h !== 'object') continue;
+    const name = typeof h.name === 'string' ? h.name.trim() : '';
+    const value = typeof h.value === 'string' ? h.value.trim() : '';
+    if (!name || !HEADER_NAME.test(name)) continue;
+    if (RESERVED_HEADERS.has(name.toLowerCase())) continue;
+    if (/[\r\n\0]/.test(value)) continue;
+    out[name] = value;
+  }
+  return out;
+}
+
 function sign(secret: string, body: string): string {
   return `sha256=${crypto.createHmac('sha256', secret).update(body).digest('hex')}`;
 }
@@ -69,7 +114,7 @@ export interface WebhookSendResult {
  * @param attempts override the max attempt count (e.g. 1 for the Test button)
  */
 export async function sendWebhook(
-  target: Pick<WebhookTarget, 'url' | 'secret' | 'name'>,
+  target: Pick<WebhookTarget, 'url' | 'secret' | 'name' | 'headers'>,
   envelope: WebhookEnvelope,
   attempts: number = MAX_ATTEMPTS
 ): Promise<WebhookSendResult> {
@@ -79,9 +124,13 @@ export async function sendWebhook(
 
   // Serialize once so the signature matches the exact bytes we send.
   const body = JSON.stringify(envelope);
+  const extra = customHeaders(target.headers);
+  const hasUserAgent = Object.keys(extra).some((k) => k.toLowerCase() === 'user-agent');
   const headers: Record<string, string> = {
+    ...(hasUserAgent ? {} : { 'User-Agent': 'Prunerr-Webhook/1' }),
+    // Reserved names are filtered out of `extra`, so these always stand.
+    ...extra,
     'Content-Type': 'application/json',
-    'User-Agent': 'Prunerr-Webhook/1',
     'X-Prunerr-Event': String(envelope.event),
   };
   if (target.secret) {

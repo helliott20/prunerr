@@ -26,3 +26,12 @@ export function ruleScopeMatches(rule: Rule, item: MediaItem): boolean {
 
   return true;
 }
+
+/**
+ * Whether a rule queues a show's watched episodes rather than whole items.
+ * Such rules run separately (see services/episodeRules.ts); whole-item paths
+ * like the scan, forecast and disk pressure must skip them.
+ */
+export function isEpisodeRule(rule: Pick<Rule, 'episode_options'>): boolean {
+  return Boolean(rule.episode_options);
+}
