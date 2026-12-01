@@ -132,8 +132,46 @@ export interface Rule {
   deletionAction?: DeletionAction;
   resetOverseerr?: boolean;
   priority?: number;
+  /** Set for rules that queue a show's watched episodes instead of the whole show. */
+  episodeOptions?: EpisodeRuleOptions | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Which watched episodes an episode rule queues. */
+export interface EpisodeRuleOptions {
+  /** Whose finished play counts: anyone's, or every one of `users`. */
+  watchedBy: 'anyone' | 'all';
+  users: string[];
+  /** Days since anyone last played the episode. */
+  daysSinceWatched: number;
+  /** Only queue a season once every episode in it qualifies. */
+  wholeSeasons: boolean;
+}
+
+/** POST /api/rules/preview-episodes */
+export interface EpisodeRulePreview {
+  showsChecked: number;
+  showsMatched: number;
+  showsProtected: number;
+  showsUnavailable: number;
+  episodesMatched: number;
+  alreadyQueued: number;
+  storageFreedGB: number;
+  shows: Array<{
+    id: number;
+    title: string;
+    posterUrl: string | null;
+    size: number;
+    episodes: Array<{
+      code: string;
+      title: string;
+      size: number;
+      alreadyQueued: boolean;
+      watchedBy: string[];
+      lastPlayed: string | null;
+    }>;
+  }>;
 }
 
 // Queue

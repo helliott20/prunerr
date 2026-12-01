@@ -27,6 +27,8 @@ export interface EpisodeDeletion {
   delete_after: string;
   completed_at: string | null;
   error: string | null;
+  /** Rule that queued it; null when queued by hand. */
+  rule_id: number | null;
 }
 
 export interface NewEpisodeDeletion {
@@ -42,6 +44,7 @@ export interface NewEpisodeDeletion {
   file_size?: number;
   deletion_action: string;
   delete_after: string;
+  rule_id?: number | null;
 }
 
 /**
@@ -56,8 +59,8 @@ export function createMany(entries: NewEpisodeDeletion[]): EpisodeDeletion[] {
   const stmt = db.prepare(`
     INSERT OR IGNORE INTO episode_deletions
       (media_item_id, series_id, arr_instance, season_number, episode_number, episode_id, episode_file_id,
-       series_title, episode_title, file_size, deletion_action, delete_after)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       series_title, episode_title, file_size, deletion_action, delete_after, rule_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   const insertMany = db.transaction((items: NewEpisodeDeletion[]) => {
@@ -75,7 +78,8 @@ export function createMany(entries: NewEpisodeDeletion[]): EpisodeDeletion[] {
         item.episode_title,
         item.file_size ?? 0,
         item.deletion_action,
-        item.delete_after
+        item.delete_after,
+        item.rule_id ?? null
       );
       if (result.changes > 0) ids.push(Number(result.lastInsertRowid));
     }
@@ -131,15 +135,39 @@ export function getDue(now: Date = new Date()): EpisodeDeletion[] {
     .all(now.toISOString()) as EpisodeDeletion[];
 }
 
+/**
+ * Remember episodes a rule queued that are being taken back out, so episode
+ * rules don't put them straight back in on the next scan.
+ */
+function excludeRuleQueued(whereSql: string, params: Array<string | number>): void {
+  const db = getDatabase();
+  db.prepare(
+    `INSERT OR IGNORE INTO episode_rule_exclusions (media_item_id, episode_id)
+     SELECT media_item_id, episode_id FROM episode_deletions
+     WHERE status = 'pending' AND rule_id IS NOT NULL AND ${whereSql}`
+  ).run(...params);
+}
+
 /** Cancel queued rows by their queue id. Returns how many were removed. */
 export function cancelByIds(ids: number[]): number {
   if (ids.length === 0) return 0;
   const db = getDatabase();
   const placeholders = ids.map(() => '?').join(', ');
-  const result = db
-    .prepare(`DELETE FROM episode_deletions WHERE status = 'pending' AND id IN (${placeholders})`)
-    .run(...ids);
-  return result.changes;
+  return db.transaction(() => {
+    excludeRuleQueued(`id IN (${placeholders})`, ids);
+    return db
+      .prepare(`DELETE FROM episode_deletions WHERE status = 'pending' AND id IN (${placeholders})`)
+      .run(...ids).changes;
+  })();
+}
+
+/** Episodes of a show that episode rules must leave alone. */
+export function getRuleExclusions(mediaItemId: number): Set<number> {
+  const db = getDatabase();
+  const rows = db
+    .prepare('SELECT episode_id FROM episode_rule_exclusions WHERE media_item_id = ?')
+    .all(mediaItemId) as Array<{ episode_id: number }>;
+  return new Set(rows.map((r) => r.episode_id));
 }
 
 /** Cancel queued rows for a show by Sonarr episode id. Returns how many were removed. */
@@ -147,13 +175,15 @@ export function cancelByEpisodeIds(mediaItemId: number, episodeIds: number[]): n
   if (episodeIds.length === 0) return 0;
   const db = getDatabase();
   const placeholders = episodeIds.map(() => '?').join(', ');
-  const result = db
-    .prepare(
-      `DELETE FROM episode_deletions
-       WHERE status = 'pending' AND media_item_id = ? AND episode_id IN (${placeholders})`
-    )
-    .run(mediaItemId, ...episodeIds);
-  return result.changes;
+  return db.transaction(() => {
+    excludeRuleQueued(`media_item_id = ? AND episode_id IN (${placeholders})`, [mediaItemId, ...episodeIds]);
+    return db
+      .prepare(
+        `DELETE FROM episode_deletions
+         WHERE status = 'pending' AND media_item_id = ? AND episode_id IN (${placeholders})`
+      )
+      .run(mediaItemId, ...episodeIds).changes;
+  })();
 }
 
 export function markCompleted(id: number, freedBytes: number): void {
@@ -209,6 +239,7 @@ export default {
   getDue,
   cancelByIds,
   cancelByEpisodeIds,
+  getRuleExclusions,
   markCompleted,
   markFailed,
   pruneMissingEpisodes,

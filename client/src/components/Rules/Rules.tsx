@@ -1,3 +1,4 @@
+import { EpisodeRuleSummary } from './EpisodeRuleSection';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -101,7 +102,7 @@ export default function Rules() {
     toggleMutation.mutate({ ruleId, enabled }, { onSuccess: () => refetch() });
   };
 
-  const handleRunRule = (ruleId: string, ruleName: string) => {
+  const handleRunRule = (ruleId: string, ruleName: string, episodeRule = false) => {
     setRunningRuleId(ruleId);
     runMutation.mutate(ruleId, {
       onSuccess: (data) => {
@@ -116,7 +117,9 @@ export default function Rules() {
           addToast({
             type: 'success',
             title: t('toasts.executedTitle', 'Rule executed'),
-            message: t('toasts.executedMsg', '"{{name}}" matched {{matched}} item(s), {{processed}} processed', { name: ruleName, matched: data.matched, processed: data.processed }),
+            message: episodeRule
+              ? t('toasts.executedEpisodesMsg', '"{{name}}" found {{matched}} watched episode(s), {{processed}} newly queued', { name: ruleName, matched: data.matched, processed: data.processed })
+              : t('toasts.executedMsg', '"{{name}}" matched {{matched}} item(s), {{processed}} processed', { name: ruleName, matched: data.matched, processed: data.processed }),
           });
         }
         refetch();
@@ -208,7 +211,7 @@ export default function Rules() {
               onEdit={() => handleEditRule(rule)}
               onDelete={() => handleDeleteRule(rule.id)}
               onToggle={(enabled) => handleToggleRule(rule.id, enabled)}
-              onRun={() => handleRunRule(rule.id, rule.name)}
+              onRun={() => handleRunRule(rule.id, rule.name, Boolean(rule.episodeOptions))}
             />
           ))}
         </div>
@@ -335,6 +338,11 @@ function RuleCard({
                     </Badge>
                   ))}
               </p>
+              {rule.episodeOptions && (
+                <p className="mt-1">
+                  <EpisodeRuleSummary options={rule.episodeOptions} />
+                </p>
+              )}
             </div>
           </div>
 

@@ -127,6 +127,8 @@ export interface QueueEpisodesInput {
   gracePeriodDays: number;
   /** Immediate deletions log their own outcome, so they skip the queued entry. */
   skipActivityLog?: boolean;
+  /** Set when an episode rule queued them; otherwise they were queued by hand. */
+  rule?: { id: number; name: string };
   now?: Date;
 }
 
@@ -139,6 +141,7 @@ export function queueEpisodeDeletions({
   action,
   gracePeriodDays,
   skipActivityLog = false,
+  rule,
   now = new Date(),
 }: QueueEpisodesInput): EpisodeDeletion[] {
   const deleteAfter = deleteAfterFor(gracePeriodDays, now);
@@ -156,16 +159,18 @@ export function queueEpisodeDeletions({
     file_size: file?.size ?? 0,
     deletion_action: action,
     delete_after: deleteAfter,
+    rule_id: rule?.id ?? null,
   }));
 
   const created = episodeDeletionsRepo.createMany(rows);
 
   if (created.length > 0 && !skipActivityLog) {
     logActivity({
-      eventType: 'manual_action',
+      eventType: rule ? 'rule_match' : 'manual_action',
       action: 'episodes_queued',
-      actorType: 'user',
-      actorName: 'Manual action',
+      actorType: rule ? 'rule' : 'user',
+      ...(rule ? { actorId: String(rule.id) } : {}),
+      actorName: rule ? rule.name : 'Manual action',
       targetType: 'media_item',
       targetId: item.id,
       targetTitle: item.title,

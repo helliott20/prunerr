@@ -1,3 +1,4 @@
+import { isEpisodeRule } from '../rules/scope';
 import mediaItemsRepo from '../db/repositories/mediaItems';
 import rulesRepo from '../db/repositories/rules';
 import settingsRepo from '../db/repositories/settings';
@@ -102,7 +103,10 @@ export async function buildForecast(options: { fresh?: boolean; now?: Date } = {
 
   const now = options.now ?? new Date();
   // Disk pressure rules run when space is low, not on a date, so they can't be forecast.
-  const enabledRules = rulesRepo.rules.getEnabled().filter((rule) => !ruleUsesDiskPressure(rule));
+  // Episode rules act on episodes as they're watched, which can't be forecast either.
+  const enabledRules = rulesRepo.rules
+    .getEnabled()
+    .filter((rule) => !ruleUsesDiskPressure(rule) && !isEpisodeRule(rule));
   const rules = prepareRules(enabledRules);
   const ruleNames = new Map(enabledRules.map((r) => [r.id, r.name]));
   const ctx = buildEvaluationContext();

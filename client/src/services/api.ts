@@ -24,6 +24,8 @@ import type {
   ScanCadenceRun,
   StorageSnapshot,
   SonarrSeriesDetailResponse,
+  EpisodeRuleOptions,
+  EpisodeRulePreview,
   ItemPlay,
   EpisodeDeletionRequest,
   EpisodeDeletionResult,
@@ -379,6 +381,17 @@ export const rulesApi = {
   // Preview a v2 condition tree
   previewV2: async (body: RulePreviewV2Body): Promise<RulePreviewResult> => {
     const { data } = await api.post<ApiResponse<RulePreviewResult>>('/rules/preview', body);
+    return data.data!;
+  },
+
+  // What an episode rule would queue right now
+  previewEpisodes: async (body: {
+    root?: unknown;
+    libraryKeys?: string[];
+    episodeOptions: EpisodeRuleOptions;
+    deletionAction?: string;
+  }): Promise<EpisodeRulePreview> => {
+    const { data } = await api.post<ApiResponse<EpisodeRulePreview>>('/rules/preview-episodes', body);
     return data.data!;
   },
 

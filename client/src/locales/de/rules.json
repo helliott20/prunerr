@@ -276,7 +276,8 @@
     "failedMsg": "Regel konnte nicht ausgeführt werden",
     "failedTitle": "Regel fehlgeschlagen",
     "noMatchesMsg": "\"{{name}}\" traf auf keine Elemente zu",
-    "noMatchesTitle": "Keine Treffer"
+    "noMatchesTitle": "Keine Treffer",
+    "executedEpisodesMsg": "„{{name}}“ hat {{matched}} gesehene Folge(n) gefunden, {{processed}} neu eingereiht"
   },
   "user": {
     "days": "Tage",
@@ -300,5 +301,42 @@
     "placeholder": "",
     "removed": "",
     "shows": ""
+  },
+  "episodes": {
+    "removeLabel": "Was entfernt wird",
+    "wholeShow": "Die ganze Serie",
+    "watchedEpisodes": "Gesehene Folgen",
+    "removeHint": "Stellt fertig gesehene Folgen in die Warteschlange, auch während die Serie noch geschaut wird. Die Bedingungen unten wählen die Serien.",
+    "wholeShowHint": "Stellt die ganze Serie in die Warteschlange, wenn sie passt.",
+    "showConditions": "Nur passende Serien (optional)",
+    "watchedByLabel": "Gesehen von",
+    "anyone": "Irgendwem",
+    "everyoneNamed": "Alle, die ich wähle",
+    "everyoneHint": "Eine Folge wartet, bis jede hier gewählte Person sie fertig gesehen hat.",
+    "people": "Personen",
+    "addName": "Namen hinzufügen",
+    "pickSomeone": "Wähle mindestens eine Person.",
+    "waitLabel": "Wartezeit nach der letzten Wiedergabe",
+    "days": "Tage",
+    "waitHint": "Gezählt ab der letzten Wiedergabe durch irgendwen, ein erneutes Ansehen startet die Wartezeit neu.",
+    "wholeSeasons": "Nur ganze Staffeln",
+    "wholeSeasonsHint": "Warten, bis jede Folge einer Staffel passt, dann die Staffel einreihen.",
+    "alreadyQueued": "{{count}} bereits eingereiht",
+    "showsProtected_one": "{{count}} geschützte Serie übersprungen",
+    "showsProtected_other": "{{count}} geschützte Serien übersprungen",
+    "showsUnavailable_one": "{{count}} Serie nicht in Sonarr gefunden",
+    "showsUnavailable_other": "{{count}} Serien nicht in Sonarr gefunden",
+    "noneYet": "Noch keine gesehenen Folgen passen.",
+    "showSummary_one": "{{count}} Folge",
+    "showSummary_other": "{{count}} Folgen",
+    "queued": "eingereiht",
+    "summaryAnyone": "irgendwer",
+    "summary": "Gesehene Folgen: {{days}} Tage nachdem {{who}} geschaut hat",
+    "summarySeasons": "ganze Staffeln",
+    "previewLabel": "{{episodes}} in {{shows}}",
+    "episodeWord_one": "Folge",
+    "episodeWord_other": "Folgen",
+    "showSummaryShows_one": "{{count}} Serie",
+    "showSummaryShows_other": "{{count}} Serien"
   }
 }

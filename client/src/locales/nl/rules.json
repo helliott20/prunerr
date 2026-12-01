@@ -276,7 +276,8 @@
     "failedMsg": "Uitvoeren van regel mislukt",
     "failedTitle": "Regel mislukt",
     "noMatchesMsg": "\"{{name}}\" kwam met geen enkel item overeen",
-    "noMatchesTitle": "Geen overeenkomsten"
+    "noMatchesTitle": "Geen overeenkomsten",
+    "executedEpisodesMsg": "\"{{name}}\" vond {{matched}} bekeken aflevering(en), {{processed}} nieuw in de wachtrij"
   },
   "user": {
     "days": "dagen",
@@ -300,5 +301,42 @@
     "placeholder": "",
     "removed": "",
     "shows": ""
+  },
+  "episodes": {
+    "removeLabel": "Wat verwijderen",
+    "wholeShow": "De hele serie",
+    "watchedEpisodes": "Bekeken afleveringen",
+    "removeHint": "Zet afgekeken afleveringen in de wachtrij, ook als de serie nog gekeken wordt. De voorwaarden hieronder kiezen de series.",
+    "wholeShowHint": "Zet de hele serie in de wachtrij als die overeenkomt.",
+    "showConditions": "Alleen series die overeenkomen (optioneel)",
+    "watchedByLabel": "Bekeken door",
+    "anyone": "Iedereen",
+    "everyoneNamed": "Iedereen die ik kies",
+    "everyoneHint": "Een aflevering wacht tot iedere gekozen persoon hem heeft uitgekeken.",
+    "people": "Personen",
+    "addName": "Naam toevoegen",
+    "pickSomeone": "Kies minstens één persoon.",
+    "waitLabel": "Wachten na de laatste keer afspelen",
+    "days": "dagen",
+    "waitHint": "Geteld vanaf de laatste keer dat iemand de aflevering afspeelde, dus opnieuw kijken start de wachttijd opnieuw.",
+    "wholeSeasons": "Alleen hele seizoenen",
+    "wholeSeasonsHint": "Wacht tot elke aflevering van een seizoen voldoet en zet dan het seizoen in de wachtrij.",
+    "alreadyQueued": "{{count}} al in de wachtrij",
+    "showsProtected_one": "{{count}} beschermde serie overgeslagen",
+    "showsProtected_other": "{{count}} beschermde series overgeslagen",
+    "showsUnavailable_one": "{{count}} serie niet gevonden in Sonarr",
+    "showsUnavailable_other": "{{count}} series niet gevonden in Sonarr",
+    "noneYet": "Nog geen bekeken afleveringen die voldoen.",
+    "showSummary_one": "{{count}} aflevering",
+    "showSummary_other": "{{count}} afleveringen",
+    "queued": "in wachtrij",
+    "summaryAnyone": "iemand",
+    "summary": "Bekeken afleveringen: {{days}} dagen nadat {{who}} keek",
+    "summarySeasons": "hele seizoenen",
+    "previewLabel": "{{episodes}} in {{shows}}",
+    "episodeWord_one": "aflevering",
+    "episodeWord_other": "afleveringen",
+    "showSummaryShows_one": "{{count}} serie",
+    "showSummaryShows_other": "{{count}} series"
   }
 }

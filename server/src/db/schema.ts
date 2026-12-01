@@ -532,6 +532,38 @@ const migrations: Migration[] = [
       ALTER TABLE watch_history_cache ADD COLUMN episode_number INTEGER;
     `,
   },
+  {
+    // Rules that queue watched episodes of a show rather than the whole show.
+    // JSON; null for ordinary whole-item rules.
+    version: 28,
+    name: 'add_rule_episode_options',
+    up: `
+      ALTER TABLE rules ADD COLUMN episode_options TEXT;
+    `,
+  },
+  {
+    // Which rule queued an episode; null when it was queued by hand.
+    version: 29,
+    name: 'add_episode_deletion_rule_id',
+    up: `
+      ALTER TABLE episode_deletions ADD COLUMN rule_id INTEGER;
+    `,
+  },
+  {
+    // Episodes someone took back out of the queue after a rule put them there,
+    // so episode rules leave them alone from then on.
+    version: 30,
+    name: 'add_episode_rule_exclusions',
+    up: `
+      CREATE TABLE IF NOT EXISTS episode_rule_exclusions (
+        media_item_id INTEGER NOT NULL,
+        episode_id INTEGER NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (media_item_id, episode_id),
+        FOREIGN KEY (media_item_id) REFERENCES media_items(id) ON DELETE CASCADE
+      );
+    `,
+  },
 ];
 
 // Schema version tracking table

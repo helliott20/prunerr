@@ -276,7 +276,8 @@
     "failedMsg": "Failed to run rule",
     "failedTitle": "Rule failed",
     "noMatchesMsg": "\"{{name}}\" didn't match any items",
-    "noMatchesTitle": "No matches"
+    "noMatchesTitle": "No matches",
+    "executedEpisodesMsg": "\"{{name}}\" found {{matched}} watched episode(s), {{processed}} newly queued"
   },
   "user": {
     "days": "days",
@@ -300,5 +301,42 @@
     "placeholder": "Choose an instance",
     "removed": "{{id}} (removed)",
     "shows": "shows"
+  },
+  "episodes": {
+    "removeLabel": "What to remove",
+    "wholeShow": "The whole show",
+    "watchedEpisodes": "Watched episodes",
+    "removeHint": "Queues episodes people have finished, even while they are still watching the show. The conditions below pick which shows.",
+    "wholeShowHint": "Queues the whole show when it matches.",
+    "showConditions": "Only shows that match (optional)",
+    "watchedByLabel": "Watched by",
+    "anyone": "Anyone",
+    "everyoneNamed": "Everyone I pick",
+    "everyoneHint": "An episode waits until every person picked here has finished it.",
+    "people": "People",
+    "addName": "Add a name",
+    "pickSomeone": "Pick at least one person.",
+    "waitLabel": "Wait after the last play",
+    "days": "days",
+    "waitHint": "Counted from the last time anyone played the episode, so a rewatch starts the wait again.",
+    "wholeSeasons": "Whole seasons only",
+    "wholeSeasonsHint": "Wait until every episode of a season qualifies, then queue the season.",
+    "alreadyQueued": "{{count}} already queued",
+    "showsProtected_one": "{{count}} protected show skipped",
+    "showsProtected_other": "{{count}} protected shows skipped",
+    "showsUnavailable_one": "{{count}} show not found in Sonarr",
+    "showsUnavailable_other": "{{count}} shows not found in Sonarr",
+    "noneYet": "No watched episodes match yet.",
+    "showSummary_one": "{{count}} episode",
+    "showSummary_other": "{{count}} episodes",
+    "queued": "queued",
+    "summaryAnyone": "anyone",
+    "summary": "Watched episodes: {{days}} days after {{who}} watched",
+    "summarySeasons": "whole seasons",
+    "previewLabel": "{{episodes}} in {{shows}}",
+    "episodeWord_one": "episode",
+    "episodeWord_other": "episodes",
+    "showSummaryShows_one": "{{count}} show",
+    "showSummaryShows_other": "{{count}} shows"
   }
 }
