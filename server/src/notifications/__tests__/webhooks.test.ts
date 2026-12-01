@@ -160,6 +160,15 @@ describe('custom headers', () => {
         'nonsense',
       ])
     ).toEqual({ 'X-Ok': 'yes' });
+    expect(
+      customHeaders([
+        { name: 'Authorization', value: 'one' },
+        { name: 'authorization', value: 'two' },
+        { name: 'Expect', value: '100-continue' },
+        { name: 'X-Name', value: 'café ✓' },
+        { name: 'X-Latin', value: 'café' },
+      ])
+    ).toEqual({ authorization: 'two', 'X-Latin': 'café' });
     expect(customHeaders(undefined)).toEqual({});
     expect(customHeaders('not an array')).toEqual({});
   });

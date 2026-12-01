@@ -14,7 +14,8 @@ import {
   Rule,
   type EpisodeRuleOptions,
 } from '../types';
-import { runEpisodeRule } from '../services/episodeRules';
+import { episodeRunMatches, runEpisodeRule } from '../services/episodeRules';
+import watchHistoryCache from '../db/repositories/watchHistoryCache';
 import {
   evaluateNode,
   evaluateRuleConditions,
@@ -753,9 +754,23 @@ function validateRegexSafety(req: Request, res: Response, next: NextFunction): v
   }
 }
 
+/** Disk pressure picks items one at a time until enough space is free; episode rules can't do that. */
+const EPISODE_DISK_PRESSURE_ERROR =
+  'Episode rules cannot use the Disk pressure condition. Remove it, or make this a whole-show rule.';
+
+function conditionsJson(conditions: unknown): string | null {
+  if (conditions === undefined || conditions === null) return null;
+  return typeof conditions === 'string' ? conditions : JSON.stringify(conditions);
+}
+
 // POST /api/rules - Create a new rule
 router.post('/', validateRegexSafety, validateBody(CreateRuleSchema), (req: Request, res: Response) => {
   try {
+    const conditions = conditionsJson(req.body.conditions);
+    if (req.body.episode_options && conditions && ruleUsesDiskPressure({ conditions })) {
+      res.status(400).json({ success: false, error: EPISODE_DISK_PRESSURE_ERROR });
+      return;
+    }
     const rule = rulesRepo.rules.create(req.body);
     res.status(201).json({
       success: true,
@@ -781,6 +796,16 @@ router.put('/:id', validateRegexSafety, validateBody(UpdateRuleSchema), (req: Re
         error: 'Invalid rule ID',
       });
       return;
+    }
+
+    const existing = rulesRepo.rules.getById(id);
+    if (existing) {
+      const episodeOptions = req.body.episode_options !== undefined ? req.body.episode_options : existing.episode_options;
+      const conditions = conditionsJson(req.body.conditions) ?? existing.conditions;
+      if (episodeOptions && ruleUsesDiskPressure({ conditions })) {
+        res.status(400).json({ success: false, error: EPISODE_DISK_PRESSURE_ERROR });
+        return;
+      }
     }
 
     const rule = rulesRepo.rules.update(id, req.body);
@@ -904,6 +929,15 @@ router.post('/:id/run', async (req: Request, res: Response) => {
       return;
     }
 
+    // Unreadable episode options would otherwise run it as a whole-show rule.
+    if (rule.episode_options_invalid) {
+      res.status(400).json({
+        success: false,
+        error: "This episode rule's settings could not be read. Open it and save it again.",
+      });
+      return;
+    }
+
     // Running it now would queue every match; the disk-pressure monitor runs
     // it when space is low and only takes what it needs.
     if (ruleUsesDiskPressure(rule)) {
@@ -917,6 +951,7 @@ router.post('/:id/run', async (req: Request, res: Response) => {
     // Episode rules queue watched episodes of the shows they cover.
     if (isEpisodeRule(rule)) {
       const run = await runEpisodeRule(rule);
+      await notifyItemsQueued(episodeRunMatches(rule, run));
       res.json({
         success: true,
         data: {
@@ -1098,7 +1133,8 @@ router.post('/preview-episodes', validateBody(EpisodePreviewSchema), async (req:
       created_at: '',
       updated_at: '',
     };
-    const run = await runEpisodeRule(rule, { dryRun: true });
+    // Each show looked up is a Sonarr call; a preview only needs a fair sample.
+    const run = await runEpisodeRule(rule, { dryRun: true, maxLookups: 100 });
     const shows = [...run.shows]
       .map((show) => ({
         id: show.item.id,
@@ -1127,6 +1163,9 @@ router.post('/preview-episodes', validateBody(EpisodePreviewSchema), async (req:
         alreadyQueued: run.shows.reduce((n, s) => n + s.targets.filter((t) => t.alreadyQueued).length, 0),
         storageFreedGB: run.bytesMatched / 1024 ** 3,
         shows: shows.slice(0, sampleLimit),
+        truncated: Boolean(run.truncated),
+        // Episode rules read the cached watch history, which some providers don't fill.
+        noWatchHistory: watchHistoryCache.getCount() === 0,
       },
     });
   } catch (error) {

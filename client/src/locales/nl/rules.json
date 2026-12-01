@@ -109,7 +109,8 @@
     "and": "en",
     "blocked": {
       "nested": "Eenvoudige instelling kan deze regel niet tonen: hij bevat een groep voorwaarden.",
-      "not": "Eenvoudige instelling kan deze regel niet tonen: hij gebruikt ‘Geen’."
+      "not": "Eenvoudige instelling kan deze regel niet tonen: hij gebruikt ‘Geen’.",
+      "episodes": "Eenvoudige instelling kan deze regel niet tonen: hij verwijdert bekeken afleveringen."
     },
     "cond": {
       "addedLongAgo": "zijn meer dan",
@@ -337,6 +338,8 @@
     "episodeWord_one": "aflevering",
     "episodeWord_other": "afleveringen",
     "showSummaryShows_one": "{{count}} serie",
-    "showSummaryShows_other": "{{count}} series"
+    "showSummaryShows_other": "{{count}} series",
+    "noWatchHistory": "Er is nog geen kijkgeschiedenis verzameld, dus geen enkele aflevering kan overeenkomen. Afleveringsregels gebruiken de geschiedenis van je mediaserver of Tracearr; kies er een in Instellingen en start een synchronisatie.",
+    "truncated": "De eerste 100 gecontroleerde series worden getoond. Bij het uitvoeren van de regel worden ze allemaal gecontroleerd."
   }
 }

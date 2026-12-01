@@ -57,11 +57,17 @@ describe('selectEpisodeTargets', () => {
     [episodeKey(1, 2), [viewer('alice', 39)]],
     [episodeKey(2, 1), [viewer('alice', 38)]],
     [episodeKey(2, 2), [viewer('alice', 5)]],
+    // Already deleted: watched long ago, but no file left to remove.
+    [episodeKey(2, 3), [viewer('alice', 60)]],
   ]);
   const ids = (targets: Array<{ episode: { id: number } }>) => targets.map((t) => t.episode.id);
 
   it('picks each episode that qualifies', () => {
     expect(ids(selectEpisodeTargets({ episodes, files, viewers, options: anyone30, action: 'unmonitor_and_delete', now }))).toEqual([1, 2, 3]);
+  });
+
+  it('never re-queues an episode whose file is already gone', () => {
+    expect(ids(selectEpisodeTargets({ episodes, files, viewers, options: anyone30, action: 'delete_files_only', now }))).not.toContain(5);
   });
 
   it('skips episodes taken back out of the queue', () => {

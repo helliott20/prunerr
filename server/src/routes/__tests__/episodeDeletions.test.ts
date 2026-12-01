@@ -282,6 +282,20 @@ describe('episode and season deletions', () => {
     expect(getMediaItemById(showId)?.file_size).toBe(10_000);
   });
 
+  it('names the rule that queued an episode in the deletion queue', async () => {
+    const db = getDatabase();
+    const ruleId = Number(
+      db.prepare("INSERT INTO rules (name, type, conditions, action) VALUES ('Watched episodes', 'custom', '[]', 'delete')").run()
+        .lastInsertRowid
+    );
+    await post(`/library/${showId}/sonarr/deletions`, { episodeIds: [1001], gracePeriodDays: 7, mode: 'queue' });
+    db.prepare('UPDATE episode_deletions SET rule_id = ?').run(ruleId);
+
+    const queue = await get('/queue');
+    const row = queue.json.data.find((r: any) => r.kind === 'episode');
+    expect(row).toMatchObject({ ruleId: String(ruleId), matchedRule: 'Watched episodes' });
+  });
+
   it('processes queued episodes when the queue is processed', async () => {
     await post(`/library/${showId}/sonarr/deletions`, { seasonNumbers: [1], gracePeriodDays: 30, mode: 'queue' });
 

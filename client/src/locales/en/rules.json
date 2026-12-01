@@ -109,7 +109,8 @@
     "and": "and",
     "blocked": {
       "nested": "Easy Setup can’t show this rule: it has a group of conditions.",
-      "not": "Easy Setup can’t show this rule: it uses Match NONE."
+      "not": "Easy Setup can’t show this rule: it uses Match NONE.",
+      "episodes": "Easy Setup can’t show this rule: it removes watched episodes."
     },
     "cond": {
       "addedLongAgo": "were added more than",
@@ -337,6 +338,8 @@
     "episodeWord_one": "episode",
     "episodeWord_other": "episodes",
     "showSummaryShows_one": "{{count}} show",
-    "showSummaryShows_other": "{{count}} shows"
+    "showSummaryShows_other": "{{count}} shows",
+    "noWatchHistory": "No watch history has been collected yet, so no episode can match. Episode rules use the history from your media server or Tracearr; pick one in Settings and run a sync.",
+    "truncated": "Showing the first 100 shows checked. Running the rule checks them all."
   }
 }

@@ -278,6 +278,21 @@ export function EpisodePreview({
             )}
           </div>
 
+          {preview.noWatchHistory && (
+            <p className="flex items-start gap-2 text-xs text-accent-text">
+              <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+              {t(
+                'episodes.noWatchHistory',
+                'No watch history has been collected yet, so no episode can match. Episode rules use the history from your media server or Tracearr; pick one in Settings and run a sync.'
+              )}
+            </p>
+          )}
+          {preview.truncated && (
+            <p className="text-xs text-surface-500">
+              {t('episodes.truncated', 'Showing the first 100 shows checked. Running the rule checks them all.')}
+            </p>
+          )}
+
           {preview.shows.length === 0 ? (
             <p className="text-sm text-surface-500 text-center py-6">
               {t('episodes.noneYet', 'No watched episodes match yet.')}

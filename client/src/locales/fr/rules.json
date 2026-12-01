@@ -111,7 +111,8 @@
     "and": "et",
     "blocked": {
       "nested": "La configuration facile ne peut pas afficher cette règle : elle contient un groupe de conditions.",
-      "not": "La configuration facile ne peut pas afficher cette règle : elle utilise « Aucune »."
+      "not": "La configuration facile ne peut pas afficher cette règle : elle utilise « Aucune ».",
+      "episodes": "La configuration simple ne peut pas afficher cette règle : elle supprime des épisodes vus."
     },
     "cond": {
       "addedLongAgo": "ont été ajoutés il y a plus de",
@@ -343,6 +344,8 @@
     "episodeWord_one": "épisode",
     "episodeWord_other": "épisodes",
     "showSummaryShows_one": "{{count}} série",
-    "showSummaryShows_other": "{{count}} séries"
+    "showSummaryShows_other": "{{count}} séries",
+    "noWatchHistory": "Aucun historique de visionnage n’a encore été collecté, donc aucun épisode ne peut correspondre. Les règles d’épisodes utilisent l’historique de votre serveur multimédia ou de Tracearr ; choisissez-en un dans les paramètres et lancez une synchronisation.",
+    "truncated": "Affichage des 100 premières séries vérifiées. L’exécution de la règle les vérifie toutes."
   }
 }

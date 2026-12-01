@@ -133,6 +133,8 @@ export interface Rule {
   priority: number;
   /** Set for rules that queue watched episodes rather than whole items. */
   episode_options?: EpisodeRuleOptions | null;
+  /** Stored episode options that can't be read; the rule is held off until saved again. */
+  episode_options_invalid?: boolean;
   created_at: string;
   updated_at: string;
 }

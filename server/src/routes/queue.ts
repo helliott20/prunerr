@@ -190,7 +190,11 @@ function mediaRowToQueueItem(
 }
 
 /** Map a queued episode row into the same shape the Queue page already renders. */
-function episodeRowToQueueItem(row: EpisodeDeletion, now: Date): QueueItemResponse {
+function episodeRowToQueueItem(
+  row: EpisodeDeletion,
+  now: Date,
+  ruleName: (id: number | null | undefined) => string | undefined
+): QueueItemResponse {
   const deletionAction = normalizeDeletionAction(row.deletion_action);
   const show = mediaItemsRepo.getById(row.media_item_id);
 
@@ -210,11 +214,14 @@ function episodeRowToQueueItem(row: EpisodeDeletion, now: Date): QueueItemRespon
     resetOverseerr: false,
     seasonNumber: row.season_number,
     episodeNumber: row.episode_number,
+    ruleId: row.rule_id != null ? String(row.rule_id) : undefined,
+    matchedRule: ruleName(row.rule_id),
   };
 }
 
 function pendingEpisodeQueueItems(now: Date): QueueItemResponse[] {
-  return episodeDeletionsRepo.getAllPending().map((row) => episodeRowToQueueItem(row, now));
+  const ruleName = createRuleNameResolver();
+  return episodeDeletionsRepo.getAllPending().map((row) => episodeRowToQueueItem(row, now, ruleName));
 }
 
 /**
@@ -614,7 +621,7 @@ router.post('/process', async (req: Request, res: Response) => {
         episodesFailed = episodeResult.failed;
         freedSpace += episodeResult.freedBytes;
         for (const outcome of episodeResult.outcomes.filter((o) => o.success)) {
-          notifyItems.push({ title: outcome.label, type: 'episode', ruleId: null });
+          notifyItems.push({ title: outcome.label, type: 'episode', ruleId: outcome.ruleId ?? null });
         }
       }
     }

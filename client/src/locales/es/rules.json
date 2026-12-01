@@ -111,7 +111,8 @@
     "and": "y",
     "blocked": {
       "nested": "Configuración fácil no puede mostrar esta regla: tiene un grupo de condiciones.",
-      "not": "Configuración fácil no puede mostrar esta regla: usa «Ninguna»."
+      "not": "Configuración fácil no puede mostrar esta regla: usa «Ninguna».",
+      "episodes": "La configuración sencilla no puede mostrar esta regla: elimina episodios vistos."
     },
     "cond": {
       "addedLongAgo": "se añadieron hace más de",
@@ -343,6 +344,8 @@
     "episodeWord_one": "episodio",
     "episodeWord_other": "episodios",
     "showSummaryShows_one": "{{count}} serie",
-    "showSummaryShows_other": "{{count}} series"
+    "showSummaryShows_other": "{{count}} series",
+    "noWatchHistory": "Aún no se ha recopilado historial de reproducción, así que ningún episodio puede coincidir. Las reglas de episodios usan el historial de tu servidor multimedia o de Tracearr; elige uno en Ajustes y ejecuta una sincronización.",
+    "truncated": "Se muestran las primeras 100 series comprobadas. Al ejecutar la regla se comprueban todas."
   }
 }

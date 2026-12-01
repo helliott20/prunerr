@@ -75,6 +75,8 @@ function serializeLibraryKeys(keys: string[] | null | undefined): string | null 
 }
 
 function rowToRule(row: RuleRow): Rule {
+  const episodeOptions = parseEpisodeOptions(row.episode_options);
+  const episodeOptionsInvalid = Boolean(row.episode_options) && !episodeOptions;
   return {
     id: row.id,
     name: row.name,
@@ -84,12 +86,15 @@ function rowToRule(row: RuleRow): Rule {
     library_keys: parseLibraryKeys(row.library_keys),
     conditions: row.conditions,
     action: row.action as RuleAction,
-    enabled: Boolean(row.enabled),
+    // Episode options that can't be read would turn the rule into one that
+    // queues whole shows, so keep it switched off until it is saved again.
+    enabled: Boolean(row.enabled) && !episodeOptionsInvalid,
     grace_period_days: row.grace_period_days ?? 7,
     deletion_action: row.deletion_action ?? 'delete_files',
     reset_overseerr: Boolean(row.reset_overseerr),
     priority: row.priority ?? 0,
-    episode_options: parseEpisodeOptions(row.episode_options),
+    episode_options: episodeOptions,
+    ...(episodeOptionsInvalid ? { episode_options_invalid: true } : {}),
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
@@ -104,7 +109,7 @@ export function getAllRules(): Rule[] {
 export function getEnabledRules(): Rule[] {
   const db = getDatabase();
   const stmt = db.prepare<[], RuleRow>('SELECT * FROM rules WHERE enabled = 1 ORDER BY priority DESC, id ASC');
-  return stmt.all().map(rowToRule);
+  return stmt.all().map(rowToRule).filter((rule) => rule.enabled);
 }
 
 export function getRuleById(id: number): Rule | null {

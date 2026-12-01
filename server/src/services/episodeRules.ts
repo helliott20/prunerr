@@ -32,6 +32,7 @@ import {
 } from './episodeDeletions';
 import type { SonarrEpisode, SonarrEpisodeFile } from './types';
 import type { EpisodeRuleOptions, MediaItem, Rule } from '../types';
+import type { QueuedMatch } from '../scheduler/tasks';
 import type { WatchHistoryCacheEntry } from '../db/repositories/watchHistoryCache';
 import logger from '../utils/logger';
 
@@ -102,7 +103,8 @@ export function selectEpisodeTargets({
       .filter((season) => season.every(qualifies))
       .flatMap((season) => season.map((e) => e.id));
   } else {
-    episodeIds = episodes.filter(qualifies).map((e) => e.id);
+    // An episode with no file is already gone (or never arrived): nothing to queue.
+    episodeIds = episodes.filter((e) => e.hasFile && qualifies(e)).map((e) => e.id);
   }
 
   return resolveTargets({ episodes, files, episodeIds, action });
@@ -133,6 +135,8 @@ export interface EpisodeRuleRunResult {
   episodesMatched: number;
   episodesQueued: number;
   bytesMatched: number;
+  /** A preview stopped early at `maxLookups`. */
+  truncated?: boolean;
 }
 
 export interface RunEpisodeRuleOptions {
@@ -142,6 +146,39 @@ export interface RunEpisodeRuleOptions {
   ctx?: EvaluationContext;
   /** Defaults to every monitored show. */
   items?: MediaItem[];
+  /** Stop after this many shows have been looked up in Sonarr (previews). */
+  maxLookups?: number;
+}
+
+function normaliseShowTitle(title: string | null | undefined): string {
+  return (title ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+/**
+ * Show titles held by more than one show in the library (The Office, US and
+ * UK). Plays for those can't be told apart by title, so only plays matched by
+ * the show's own rating key count for them.
+ */
+function sharedShowTitles(): Set<string> {
+  const counts = new Map<string, number>();
+  for (const item of mediaItemsRepo.fetchAll({ excludeDeleted: true })) {
+    if (item.type !== 'show') continue;
+    const title = normaliseShowTitle(item.title);
+    if (title) counts.set(title, (counts.get(title) ?? 0) + 1);
+  }
+  return new Set([...counts].filter(([, n]) => n > 1).map(([title]) => title));
+}
+
+/** One ITEMS_MARKED entry per show an episode rule queued episodes of. */
+export function episodeRunMatches(rule: Rule, run: EpisodeRuleRunResult, now: Date = new Date()): QueuedMatch[] {
+  const deleteAfter = new Date(now.getTime() + (rule.grace_period_days ?? 7) * DAY_MS).toISOString();
+  return run.shows
+    .filter((show) => show.queued > 0)
+    .map((show) => ({
+      item: { ...show.item, title: `${show.item.title} (${show.queued} episode${show.queued === 1 ? '' : 's'})` },
+      rule,
+      deleteAfter,
+    }));
 }
 
 /**
@@ -150,7 +187,7 @@ export interface RunEpisodeRuleOptions {
  */
 export async function runEpisodeRule(
   rule: Rule,
-  { dryRun = false, now = new Date(), ctx, items }: RunEpisodeRuleOptions = {}
+  { dryRun = false, now = new Date(), ctx, items, maxLookups }: RunEpisodeRuleOptions = {}
 ): Promise<EpisodeRuleRunResult> {
   const options = rule.episode_options;
   const result: EpisodeRuleRunResult = {
@@ -170,6 +207,8 @@ export async function runEpisodeRule(
   const shows = (items ?? mediaItemsRepo.fetchAll({ status: 'monitored' as MediaItem['status'] })).filter(
     (item) => item.type === 'show' && ruleScopeMatches({ ...rule, media_type: 'show' }, item)
   );
+  const ambiguousTitles = sharedShowTitles();
+  let lookups = 0;
 
   for (const show of shows) {
     if (show.is_protected || (exclusionPatterns.length > 0 && matchesExclusionPattern(show, exclusionPatterns))) {
@@ -179,12 +218,18 @@ export async function runEpisodeRule(
     if (!evaluateRuleConditions(rule.conditions, show, evaluation)) continue;
     result.showsChecked++;
 
-    const plays = showPlays(show);
+    const plays = showPlays(show, { byTitle: !ambiguousTitles.has(normaliseShowTitle(show.title)) });
     if (!mightHaveEpisodes(plays, options, now)) continue;
+    if (maxLookups !== undefined && lookups >= maxLookups) {
+      result.truncated = true;
+      break;
+    }
+    lookups++;
 
     let item = show;
     let { sonarr, instanceId } = getArrClientsForItem(item);
-    if (!sonarr) {
+    // Linking writes to the library, so a preview only uses what is already linked.
+    if (!sonarr && !dryRun) {
       item = await linkItemToArr(item);
       ({ sonarr, instanceId } = getArrClientsForItem(item));
     }

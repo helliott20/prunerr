@@ -111,7 +111,8 @@
     "and": "e",
     "blocked": {
       "nested": "A configuração fácil não consegue mostrar esta regra: tem um grupo de condições.",
-      "not": "A configuração fácil não consegue mostrar esta regra: usa «Nenhuma»."
+      "not": "A configuração fácil não consegue mostrar esta regra: usa «Nenhuma».",
+      "episodes": "A configuração simples não consegue mostrar esta regra: ela remove episódios assistidos."
     },
     "cond": {
       "addedLongAgo": "foram adicionados há mais de",
@@ -343,6 +344,8 @@
     "episodeWord_one": "episódio",
     "episodeWord_other": "episódios",
     "showSummaryShows_one": "{{count}} série",
-    "showSummaryShows_other": "{{count}} séries"
+    "showSummaryShows_other": "{{count}} séries",
+    "noWatchHistory": "Ainda não foi recolhido histórico de visualização, por isso nenhum episódio pode corresponder. As regras de episódios usam o histórico do seu servidor de multimédia ou do Tracearr; escolha um nas Definições e execute uma sincronização.",
+    "truncated": "A mostrar as primeiras 100 séries verificadas. Executar a regra verifica todas."
   }
 }

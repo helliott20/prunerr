@@ -10,7 +10,7 @@ import { getPressureUsages, readArrStorage, storageAvailability } from '../servi
 import { UnraidService } from '../services/unraid';
 import { getDeletionService } from '../services/deletion';
 import { processDueEpisodeDeletions } from '../services/episodeDeletions';
-import { runEpisodeRule } from '../services/episodeRules';
+import { episodeRunMatches, runEpisodeRule } from '../services/episodeRules';
 import { isEpisodeRule } from '../rules/scope';
 import { PlexUsersService } from '../services/plexUsers';
 import { isSyncInProgress, runLibrarySync } from '../services/syncCoordinator';
@@ -447,18 +447,19 @@ export async function scanLibraries(): Promise<ScanResult> {
       }
     }
 
-    // One batched ITEMS_MARKED notification for the whole scan
-    await notifyItemsQueued(queuedMatches);
-
     // Episode rules: queue watched episodes of the shows they cover.
     for (const rule of episodeRules) {
       try {
         const run = await runEpisodeRule(rule, { ctx });
         itemsFlagged += run.episodesQueued;
+        queuedMatches.push(...episodeRunMatches(rule, run));
       } catch (episodeError) {
         logger.error(`Episode rule "${rule.name}" failed:`, episodeError);
       }
     }
+
+    // One batched ITEMS_MARKED notification for the whole scan
+    await notifyItemsQueued(queuedMatches);
 
     // Complete the scan history record
     rulesRepo.scanHistory.complete(scanId, itemsScanned, itemsFlagged);
