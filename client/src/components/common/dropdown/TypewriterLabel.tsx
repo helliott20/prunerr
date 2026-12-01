@@ -25,9 +25,12 @@ export function TypewriterLabel({
   const ghosts = reserve && reserve.length ? reserve : [text];
 
   return (
-    <span className={cn('grid min-w-0', className)}>
+    // minmax(0,1fr) lets the cell shrink to the trigger: an auto track would
+    // stay as wide as the longest option and spill past a capped trigger.
+    <span className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)]', className)}>
       {ghosts.map((g, i) => (
-        <span key={i} aria-hidden className="invisible whitespace-nowrap [grid-area:1/1]">
+        // pr-1 leaves room for the caret, so typing the longest label doesn't widen the trigger.
+        <span key={i} aria-hidden className="invisible overflow-hidden whitespace-nowrap pr-1 [grid-area:1/1]">
           {g}
         </span>
       ))}
