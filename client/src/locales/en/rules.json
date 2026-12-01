@@ -340,6 +340,11 @@
     "showSummaryShows_one": "{{count}} show",
     "showSummaryShows_other": "{{count}} shows",
     "noWatchHistory": "No watch history has been collected yet, so no episode can match. Episode rules use the history from your media server or Tracearr; pick one in Settings and run a sync.",
-    "truncated": "Showing the first 100 shows checked. Running the rule checks them all."
+    "truncated": "Showing the first 100 shows checked. Running the rule checks them all.",
+    "templateName": "Clear watched episodes",
+    "templateDescription": "Remove episodes once they have been watched, and keep the rest of the show. Works while people are still part-way through.",
+    "easyHint": "Want to keep shows and only clear out the episodes people have watched?",
+    "easyHintAction": "Set up an episode rule",
+    "wholeItem": "Whole movies and shows"
   }
 }

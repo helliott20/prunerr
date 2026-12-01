@@ -346,6 +346,11 @@
     "showSummaryShows_one": "{{count}} série",
     "showSummaryShows_other": "{{count}} séries",
     "noWatchHistory": "Aucun historique de visionnage n’a encore été collecté, donc aucun épisode ne peut correspondre. Les règles d’épisodes utilisent l’historique de votre serveur multimédia ou de Tracearr ; choisissez-en un dans les paramètres et lancez une synchronisation.",
-    "truncated": "Affichage des 100 premières séries vérifiées. L’exécution de la règle les vérifie toutes."
+    "truncated": "Affichage des 100 premières séries vérifiées. L’exécution de la règle les vérifie toutes.",
+    "templateName": "Nettoyer les épisodes vus",
+    "templateDescription": "Supprime les épisodes une fois vus et garde le reste de la série. Fonctionne même en cours de visionnage.",
+    "easyHint": "Garder les séries et ne supprimer que les épisodes vus ?",
+    "easyHintAction": "Créer une règle d’épisodes",
+    "wholeItem": "Films et séries entiers"
   }
 }

@@ -340,6 +340,11 @@
     "showSummaryShows_one": "{{count}} serie",
     "showSummaryShows_other": "{{count}} series",
     "noWatchHistory": "Er is nog geen kijkgeschiedenis verzameld, dus geen enkele aflevering kan overeenkomen. Afleveringsregels gebruiken de geschiedenis van je mediaserver of Tracearr; kies er een in Instellingen en start een synchronisatie.",
-    "truncated": "De eerste 100 gecontroleerde series worden getoond. Bij het uitvoeren van de regel worden ze allemaal gecontroleerd."
+    "truncated": "De eerste 100 gecontroleerde series worden getoond. Bij het uitvoeren van de regel worden ze allemaal gecontroleerd.",
+    "templateName": "Bekeken afleveringen opruimen",
+    "templateDescription": "Verwijdert afleveringen zodra ze bekeken zijn en houdt de rest van de serie. Werkt ook terwijl iemand nog bezig is.",
+    "easyHint": "Series houden en alleen bekeken afleveringen opruimen?",
+    "easyHintAction": "Afleveringsregel instellen",
+    "wholeItem": "Hele films en series"
   }
 }

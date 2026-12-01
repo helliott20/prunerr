@@ -346,6 +346,11 @@
     "showSummaryShows_one": "{{count}} serie",
     "showSummaryShows_other": "{{count}} serie",
     "noWatchHistory": "Non è stata ancora raccolta alcuna cronologia di visione, quindi nessun episodio può corrispondere. Le regole sugli episodi usano la cronologia del server multimediale o di Tracearr; scegline uno nelle Impostazioni ed esegui una sincronizzazione.",
-    "truncated": "Vengono mostrate le prime 100 serie controllate. Eseguendo la regola vengono controllate tutte."
+    "truncated": "Vengono mostrate le prime 100 serie controllate. Eseguendo la regola vengono controllate tutte.",
+    "templateName": "Rimuovi episodi visti",
+    "templateDescription": "Rimuove gli episodi una volta visti e mantiene il resto della serie. Funziona anche mentre si sta ancora guardando.",
+    "easyHint": "Vuoi mantenere le serie e rimuovere solo gli episodi già visti?",
+    "easyHintAction": "Crea una regola sugli episodi",
+    "wholeItem": "Film e serie interi"
   }
 }
