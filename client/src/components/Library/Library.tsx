@@ -2,6 +2,10 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { hasArrService as hasAnyArrService } from '@/lib/links';
 import { useTranslation, Trans } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
+import { SearchStatusIcon } from '@/components/common/SearchStatusIcon';
+import { useDebounce, useMinimumDuration } from '@/hooks/useDebounce';
+
+const SEARCH_SPINNER_MIN_MS = 450;
 import {
   Search,
   SlidersHorizontal,
@@ -17,7 +21,6 @@ import {
   Trash2,
   Shield,
   X,
-  Loader2,
   ChevronDown,
 } from 'lucide-react';
 import MediaTable from './MediaTable';
@@ -183,18 +186,6 @@ type ViewMode = 'table' | 'grid';
 type MediaType = 'all' | 'movie' | 'tv';
 type StatusFilter = 'all' | 'watched' | 'unwatched' | 'queued' | 'deleted';
 
-// Debounce hook
-function useDebounce<T>(value: T, delay: number): T {
-  const [debouncedValue, setDebouncedValue] = useState<T>(value);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedValue(value), delay);
-    return () => clearTimeout(timer);
-  }, [value, delay]);
-
-  return debouncedValue;
-}
-
 export default function Library() {
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
     const saved = localStorage.getItem('library-view-mode');
@@ -273,6 +264,8 @@ export default function Library() {
 
   // Show loading when typing (debouncing), fetching search results, or initial load
   const isSearching = (searchInput !== debouncedSearch) || (isFetching && !!searchInput) || (isLoading && !!searchInput);
+  // Keep the spinner up long enough to read, even when results come back at once.
+  const showSearching = useMinimumDuration(isSearching, SEARCH_SPINNER_MIN_MS);
 
   // Selection handlers
   const handleToggleSelect = (id: string, shiftKey = false) => {
@@ -650,31 +643,7 @@ export default function Library() {
           {/* Search */}
           <div className="flex-1 relative group/search">
             {/* Animated icon swap */}
-            <div className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4">
-              <AnimatePresence mode="wait" initial={false}>
-                {isSearching ? (
-                  <motion.div
-                    key="loader"
-                    initial={{ opacity: 0, scale: 0.5, rotate: -90 }}
-                    animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                    exit={{ opacity: 0, scale: 0.5, rotate: 90 }}
-                    transition={{ duration: 0.15 }}
-                  >
-                    <Loader2 className="w-4 h-4 text-accent-text animate-spin" />
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="search"
-                    initial={{ opacity: 0, scale: 0.5 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.5 }}
-                    transition={{ duration: 0.15 }}
-                  >
-                    <Search className="w-4 h-4 text-surface-500 group-focus-within/search:text-accent-text transition-colors" />
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+            <SearchStatusIcon busy={showSearching} />
 
             <input
               type="text"
@@ -687,7 +656,7 @@ export default function Library() {
             {/* Right side: result count + clear button */}
             <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
               <AnimatePresence>
-                {searchInput && data && !isSearching && (
+                {searchInput && data && !showSearching && (
                   <motion.span
                     initial={{ opacity: 0, x: 8 }}
                     animate={{ opacity: 1, x: 0 }}

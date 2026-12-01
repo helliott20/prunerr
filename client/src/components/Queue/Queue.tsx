@@ -16,7 +16,6 @@ import {
   Info,
   Loader2,
   X,
-  Search,
   SlidersHorizontal,
   ArrowDownWideNarrow,
   ArrowUpNarrowWide,
@@ -38,6 +37,8 @@ import { usePageScroll } from '@/contexts/PageScrollContext';
 import { ErrorState } from '@/components/common/ErrorState';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Dropdown } from '@/components/common/dropdown';
+import { SearchStatusIcon } from '@/components/common/SearchStatusIcon';
+import { useDebounce, useMinimumDuration } from '@/hooks/useDebounce';
 import { cn } from '@/lib/utils';
 import {
   applyQueueFilters,
@@ -93,7 +94,13 @@ export default function Queue() {
   const handleSortChange = (sortBy: QueueSortField) => {
     updateFilters({ sortBy, sortOrder: DEFAULT_SORT_ORDER[sortBy] });
   };
-  const filteredQueue = useMemo(() => applyQueueFilters(queue ?? [], filters), [queue, filters]);
+  // Typing settles before the list re-filters, so rows don't jump on every
+  // key, and the search icon spins while it does (for a minimum time, so it
+  // reads as a response rather than a flicker).
+  const debouncedSearch = useDebounce(filters.search, 200);
+  const searching = useMinimumDuration(filters.search !== debouncedSearch, 450);
+  const appliedFilters = useMemo(() => ({ ...filters, search: debouncedSearch }), [filters, debouncedSearch]);
+  const filteredQueue = useMemo(() => applyQueueFilters(queue ?? [], appliedFilters), [queue, appliedFilters]);
   const ruleOptions = useMemo(() => queueRuleOptions(queue ?? []), [queue]);
   const hasManualItems = useMemo(() => (queue ?? []).some((item) => !item.ruleId), [queue]);
   const filtersActive = hasActiveQueueFilters(filters);
@@ -376,6 +383,7 @@ export default function Queue() {
           hasManualItems={hasManualItems}
           resultCount={filteredQueue.length}
           totalCount={queue.length}
+          searching={searching}
         />
         {filteredQueue.length === 0 ? (
           <Card className="p-12">
@@ -799,9 +807,10 @@ interface QueueFilterBarProps {
   hasManualItems: boolean;
   resultCount: number;
   totalCount: number;
+  searching: boolean;
 }
 
-function QueueFilterBar({ filters, onChange, onSortChange, ruleOptions, hasManualItems, resultCount, totalCount }: QueueFilterBarProps) {
+function QueueFilterBar({ filters, onChange, onSortChange, ruleOptions, hasManualItems, resultCount, totalCount, searching }: QueueFilterBarProps) {
   const { t } = useTranslation('queue');
   const typeButtons: Array<{ value: QueueTypeFilter; label: string; icon: typeof Film; active: string }> = [
     { value: 'all', label: t('filters.all', 'All'), icon: Sparkles, active: 'bg-accent-500/20 text-accent-text border-accent-500/30' },
@@ -816,7 +825,7 @@ function QueueFilterBar({ filters, onChange, onSortChange, ruleOptions, hasManua
       <div className="flex flex-col lg:flex-row gap-3">
         {/* Search */}
         <div className="flex-1 relative group/search">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-surface-500 group-focus-within/search:text-accent-text transition-colors" />
+          <SearchStatusIcon busy={searching} />
           <input
             type="text"
             aria-label={t('filters.searchLabel', 'Search the queue')}
@@ -826,7 +835,7 @@ function QueueFilterBar({ filters, onChange, onSortChange, ruleOptions, hasManua
             className="input input-with-icon pr-20"
           />
           <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
-            {showing && (
+            {showing && !searching && (
               <span className="text-xs text-surface-500 tabular-nums">
                 {t('filters.resultCount', '{{count}} of {{total}}', { count: resultCount, total: totalCount })}
               </span>
