@@ -496,6 +496,12 @@
     "secretLabel": "Signierungsgeheimnis (optional)",
     "secretPlaceholder": "Wird verwendet, um Anfragen mit X-Prunerr-Signature zu signieren",
     "sendTest": "Test senden",
-    "title": "Ausgehende Webhooks"
+    "title": "Ausgehende Webhooks",
+    "headersLabel": "Header (optional)",
+    "headerName": "Header-Name",
+    "headerValue": "Header-Wert",
+    "addHeader": "Header hinzufügen",
+    "removeHeader": "Header entfernen",
+    "headersHint": "Wird bei jeder Anfrage mitgesendet, z. B. Authorization für ein geschütztes ntfy-Topic. Content-Type und die X-Prunerr-Header setzt Prunerr immer selbst."
   }
 }

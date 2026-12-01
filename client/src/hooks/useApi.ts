@@ -17,6 +17,7 @@ import {
 } from '@/services/api';
 import { mediaServerName } from '@/lib/mediaServer';
 import type {
+  WebhookHeader,
   EpisodeDeletionRequest,
   LibraryFilters,
   HistoryFilters,
@@ -432,7 +433,7 @@ export function useSaveSettings() {
 
 export function useTestWebhook() {
   return useMutation({
-    mutationFn: (body: { url: string; secret?: string; event?: string }) => webhooksApi.test(body),
+    mutationFn: (body: { url: string; secret?: string; headers?: WebhookHeader[]; event?: string }) => webhooksApi.test(body),
   });
 }
 

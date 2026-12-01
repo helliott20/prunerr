@@ -1,5 +1,6 @@
 import axios, { AxiosError, AxiosInstance } from 'axios';
 import type {
+  WebhookHeader,
   MediaItem,
   LibraryFilters,
   LibraryResponse,
@@ -739,7 +740,7 @@ export const settingsApi = {
 
 // Webhook APIs
 export const webhooksApi = {
-  test: async (body: { url: string; secret?: string; event?: string }): Promise<{ status?: number }> => {
+  test: async (body: { url: string; secret?: string; headers?: WebhookHeader[]; event?: string }): Promise<{ status?: number }> => {
     const { data } = await api.post<ApiResponse<{ status?: number }> & { message?: string }>(
       '/webhooks/test',
       body

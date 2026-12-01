@@ -402,6 +402,13 @@ export interface WebhookTarget {
   events: NotificationEventName[];
   enabled: boolean;
   secret?: string;
+  /** Extra request headers, e.g. Authorization. */
+  headers?: WebhookHeader[];
+}
+
+export interface WebhookHeader {
+  name: string;
+  value: string;
 }
 
 export interface DiskPressureSettings {

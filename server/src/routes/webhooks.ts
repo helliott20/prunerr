@@ -40,7 +40,7 @@ function sampleData(event: NotificationEvent): WebhookEnvelope['data'] {
 // POST /api/webhooks/test - Send a sample envelope to a webhook URL (no retry)
 router.post('/test', async (req: Request, res: Response) => {
   try {
-    const { url, secret } = req.body ?? {};
+    const { url, secret, headers } = req.body ?? {};
     const event: NotificationEvent = (req.body?.event as NotificationEvent) || 'DELETION_COMPLETE';
 
     if (!url || typeof url !== 'string') {
@@ -74,7 +74,7 @@ router.post('/test', async (req: Request, res: Response) => {
     };
 
     // Single attempt — the user is waiting on the response.
-    const result = await sendWebhook({ url, secret }, envelope, 1);
+    const result = await sendWebhook({ url, secret, headers }, envelope, 1);
 
     if (result.success) {
       res.json({

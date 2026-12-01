@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle, ChevronDown, Loader2, Plus, Trash2, XCircle } from 'lucide-react';
+import { CheckCircle, ChevronDown, Loader2, Plus, Trash2, X, XCircle } from 'lucide-react';
 
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
 import { useTestWebhook } from '@/hooks/useApi';
 import { LANGUAGES, SUPPORTED_LANGUAGES } from '@/i18n/languages';
 import { cn } from '@/lib/utils';
-import type { NotificationEventName, NotificationSettings, WebhookTarget } from '@/types';
+import type { NotificationEventName, NotificationSettings, WebhookHeader, WebhookTarget } from '@/types';
 
 import { PanelSection } from '../components/PanelSection';
 import { SettingsCard } from '../components/SettingsCard';
@@ -511,6 +511,7 @@ function WebhookRow({
       const response = await testWebhookMutation.mutateAsync({
         url: webhook.url,
         secret: webhook.secret,
+        headers: webhook.headers,
       });
       setResult({
         status: 'success',
@@ -526,7 +527,7 @@ function WebhookRow({
 
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setResult(IDLE), 5000);
-  }, [t, testWebhookMutation, webhook.secret, webhook.url]);
+  }, [t, testWebhookMutation, webhook.headers, webhook.secret, webhook.url]);
 
   const failing = result.status === 'error';
   // An off or half-written target is not an error — it is simply not in play.
@@ -608,6 +609,11 @@ function WebhookRow({
                 )}
                 {...noAutofill}
               />
+              <HeadersEditor
+                webhookId={webhook.id}
+                headers={webhook.headers ?? []}
+                onChange={(headers) => onChange(webhook.id, { headers })}
+              />
             </div>
             <div className="flex flex-col items-end gap-3 pt-1">
               <Toggle
@@ -664,6 +670,80 @@ function WebhookRow({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Extra request headers for a target, e.g. `Authorization` for an
+ * authenticated ntfy topic. Rows with a blank name are ignored when sending.
+ */
+function HeadersEditor({
+  webhookId,
+  headers,
+  onChange,
+}: {
+  webhookId: string;
+  headers: WebhookHeader[];
+  onChange: (headers: WebhookHeader[]) => void;
+}) {
+  const { t } = useTranslation('settings');
+  const update = (index: number, patch: Partial<WebhookHeader>) =>
+    onChange(headers.map((h, i) => (i === index ? { ...h, ...patch } : h)));
+
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-medium text-surface-200">{t('webhooks.headersLabel', 'Headers (optional)')}</p>
+      {headers.length > 0 && (
+        <div className="space-y-2">
+          {headers.map((header, index) => (
+            <div key={index} className="flex items-start gap-2">
+              <div className="w-2/5 min-w-0">
+                <Input
+                  id={`webhook-header-name-${webhookId}-${index}`}
+                  aria-label={t('webhooks.headerName', 'Header name')}
+                  className="font-mono text-[12.5px]"
+                  value={header.name}
+                  onChange={(event) => update(index, { name: event.target.value })}
+                  placeholder="Authorization"
+                  {...noAutofill}
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <Input
+                  id={`webhook-header-value-${webhookId}-${index}`}
+                  aria-label={t('webhooks.headerValue', 'Header value')}
+                  className="font-mono text-[12.5px]"
+                  value={header.value}
+                  onChange={(event) => update(index, { value: event.target.value })}
+                  placeholder="Bearer tk_..."
+                  {...noAutofill}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => onChange(headers.filter((_, i) => i !== index))}
+                title={t('webhooks.removeHeader', 'Remove header')}
+                aria-label={t('webhooks.removeHeader', 'Remove header')}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] text-surface-400 transition-colors hover:bg-ruby-500/10 hover:text-ruby-text motion-reduce:transition-none"
+              >
+                <X className="h-4 w-4" aria-hidden />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={() => onChange([...headers, { name: '', value: '' }])}
+        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-[12.5px] font-medium text-accent-text transition-colors hover:bg-accent-500/10 motion-reduce:transition-none"
+      >
+        <Plus className="h-3.5 w-3.5" aria-hidden />
+        {t('webhooks.addHeader', 'Add header')}
+      </button>
+      <p className="text-[11.5px] text-surface-500">
+        {t('webhooks.headersHint', 'Sent with every request, e.g. Authorization for an authenticated ntfy topic. Content-Type and the X-Prunerr headers are always set by Prunerr.')}
+      </p>
     </div>
   );
 }
