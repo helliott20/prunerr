@@ -151,7 +151,11 @@
     "openIn": "Ouvrir dans",
     "protect": "Protéger",
     "protectItem": "Protéger l'élément",
-    "removeProtection": "Retirer la protection"
+    "removeProtection": "Retirer la protection",
+    "removeFromQueue": "Retirer de la file",
+    "deleteNow": "Supprimer maintenant",
+    "deleteNowDisabled": "Configurez Sonarr/Radarr dans les paramètres pour activer la suppression",
+    "actions": "Actions"
   },
   "pagination": {
     "showing": "Affichage de <0>{{from}}</0> à <1>{{to}}</1> sur <2>{{total}}</2> éléments"
@@ -187,7 +191,8 @@
       "downloading": "",
       "missing": "",
       "queued": "",
-      "upgradable": ""
+      "upgradable": "",
+      "watched": "Vus"
     },
     "heading": "",
     "missingCount_one": "",
@@ -248,7 +253,13 @@
     "unmonitored": "",
     "unreachable": "",
     "updated": "",
-    "upgradable": ""
+    "upgradable": "",
+    "watchedBy": "Vu par",
+    "watchedByCount_one": "{{count}} personne",
+    "watchedByCount_other": "{{count}} personnes",
+    "partlyWatched": "commencé {{when}}",
+    "playCount_one": "×{{count}}",
+    "playCount_other": "×{{count}}"
   },
   "status": {
     "active": "Actif",
@@ -273,7 +284,24 @@
     "hideEpisodes": "",
     "showEpisodes_one": "",
     "showEpisodes_many": "",
-    "showEpisodes_other": ""
+    "showEpisodes_other": "",
+    "notFinished": "non terminé",
+    "playCount_one": "{{count}} lecture",
+    "playCount_other": "{{count}} lectures",
+    "noMatches": "Aucune activité ne correspond à ces filtres",
+    "clearFilters": "Effacer les filtres",
+    "filters": {
+      "search": "Rechercher une activité, une personne ou un épisode",
+      "label": "Filtrer l’activité",
+      "all": "Tout",
+      "watches": "Visionnages",
+      "queue": "File et suppressions",
+      "rules": "Règles",
+      "protection": "Protection",
+      "downloads": "Téléchargements",
+      "scans": "Analyses",
+      "other": "Autre"
+    }
   },
   "toasts": {
     "addedToQueueMsg_one": "{{count}} élément ajouté à la file d'attente de suppression",
@@ -301,7 +329,10 @@
     "syncGenericError": "Une erreur s'est produite lors de la synchronisation",
     "unprotectedMsg_one": "{{count}} élément déprotégé",
     "unprotectedMsg_many": "{{count}} élément(s) déprotégé(s)",
-    "unprotectedMsg_other": "{{count}} élément(s) déprotégé(s)"
+    "unprotectedMsg_other": "{{count}} élément(s) déprotégé(s)",
+    "removedFromQueueTitle": "Retiré de la file",
+    "removedFromQueueMsg": "« {{title}} » ne sera plus supprimé",
+    "removeFromQueueFailed": "Impossible de retirer de la file"
   },
   "viewers": {
     "episodes": "{{watched}} épisodes",

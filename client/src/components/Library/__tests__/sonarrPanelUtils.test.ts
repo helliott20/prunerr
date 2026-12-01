@@ -118,3 +118,16 @@ describe('summariseSelection', () => {
     });
   });
 });
+
+describe('filterSeasons (watched)', () => {
+  const ep = (id: number, watchedBy?: Array<{ user: string }>) =>
+    ({ id, seasonNumber: 1, episodeNumber: id, title: `E${id}`, monitored: true, hasFile: true, state: 'downloaded', watchedBy }) as never;
+  const watchedSeason = { seasonNumber: 1, episodes: [ep(1, [{ user: 'alice' }]), ep(2, []), ep(3)] } as never;
+
+  it('keeps only episodes someone has played', async () => {
+    const { countWatchedEpisodes } = await import('../sonarrPanelUtils');
+    const [visible] = filterSeasons([watchedSeason], 'watched');
+    expect(visible!.episodes.map((e) => e.id)).toEqual([1]);
+    expect(countWatchedEpisodes([watchedSeason])).toBe(1);
+  });
+});

@@ -199,6 +199,8 @@ export class TracearrService implements WatchHistoryProvider {
               media_title: entry.mediaTitle,
               media_type: entry.mediaType,
               show_title: entry.showTitle ?? null,
+              season_number: entry.seasonNumber ?? null,
+              episode_number: entry.episodeNumber ?? null,
             };
           })
           .filter((e): e is NonNullable<typeof e> => e !== null);

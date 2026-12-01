@@ -502,6 +502,12 @@
     "secretLabel": "Secreto de firma (opcional)",
     "secretPlaceholder": "Se usa para firmar las solicitudes con X-Prunerr-Signature",
     "sendTest": "Enviar prueba",
-    "title": "Webhooks salientes"
+    "title": "Webhooks salientes",
+    "headersLabel": "Cabeceras (opcional)",
+    "headerName": "Nombre de la cabecera",
+    "headerValue": "Valor de la cabecera",
+    "addHeader": "Añadir cabecera",
+    "removeHeader": "Quitar cabecera",
+    "headersHint": "Se envían con cada petición, p. ej. Authorization para un tema de ntfy protegido. Prunerr siempre fija Content-Type y las cabeceras X-Prunerr."
   }
 }

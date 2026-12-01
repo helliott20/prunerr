@@ -111,7 +111,8 @@
     "and": "e",
     "blocked": {
       "nested": "La configurazione facile non può mostrare questa regola: contiene un gruppo di condizioni.",
-      "not": "La configurazione facile non può mostrare questa regola: usa «Nessuna»."
+      "not": "La configurazione facile non può mostrare questa regola: usa «Nessuna».",
+      "episodes": "La configurazione semplice non può mostrare questa regola: rimuove episodi visti."
     },
     "cond": {
       "addedLongAgo": "sono stati aggiunti più di",
@@ -282,7 +283,8 @@
     "failedMsg": "Impossibile eseguire la regola",
     "failedTitle": "Regola non riuscita",
     "noMatchesMsg": "\"{{name}}\" non ha trovato corrispondenze",
-    "noMatchesTitle": "Nessuna corrispondenza"
+    "noMatchesTitle": "Nessuna corrispondenza",
+    "executedEpisodesMsg": "\"{{name}}\" ha trovato {{matched}} episodi visti, {{processed}} nuovi in coda"
   },
   "user": {
     "days": "giorni",
@@ -306,5 +308,55 @@
     "placeholder": "",
     "removed": "",
     "shows": ""
+  },
+  "episodes": {
+    "removeLabel": "Cosa rimuovere",
+    "wholeShow": "L’intera serie",
+    "watchedEpisodes": "Episodi visti",
+    "removeHint": "Mette in coda gli episodi finiti, anche mentre la serie è ancora in visione. Le condizioni sotto scelgono le serie.",
+    "wholeShowHint": "Mette in coda l’intera serie quando corrisponde.",
+    "showConditions": "Solo serie che corrispondono (facoltativo)",
+    "watchedByLabel": "Visto da",
+    "anyone": "Chiunque",
+    "everyoneNamed": "Tutti quelli che scelgo",
+    "everyoneHint": "Un episodio aspetta finché ogni persona scelta l’ha finito.",
+    "people": "Persone",
+    "addName": "Aggiungi un nome",
+    "pickSomeone": "Scegli almeno una persona.",
+    "waitLabel": "Attendi dopo l’ultima riproduzione",
+    "days": "giorni",
+    "waitHint": "Contato dall’ultima volta che qualcuno ha riprodotto l’episodio, quindi rivederlo fa ripartire l’attesa.",
+    "wholeSeasons": "Solo stagioni intere",
+    "wholeSeasonsHint": "Aspetta che ogni episodio di una stagione corrisponda, poi metti in coda la stagione.",
+    "alreadyQueued": "{{count}} già in coda",
+    "showsProtected_one": "{{count}} serie protetta saltata",
+    "showsProtected_other": "{{count}} serie protette saltate",
+    "showsUnavailable_one": "{{count}} serie non trovata in Sonarr",
+    "showsUnavailable_other": "{{count}} serie non trovate in Sonarr",
+    "noneYet": "Nessun episodio visto corrisponde ancora.",
+    "showSummary_one": "{{count}} episodio",
+    "showSummary_other": "{{count}} episodi",
+    "queued": "in coda",
+    "summaryAnyone": "qualcuno",
+    "summary": "Episodi visti: {{days}} giorni dopo che {{who}} li ha visti",
+    "summarySeasons": "stagioni intere",
+    "previewLabel": "{{episodes}} in {{shows}}",
+    "episodeWord_one": "episodio",
+    "episodeWord_other": "episodi",
+    "showSummaryShows_one": "{{count}} serie",
+    "showSummaryShows_other": "{{count}} serie",
+    "noWatchHistory": "Non è stata ancora raccolta alcuna cronologia di visione, quindi nessun episodio può corrispondere. Le regole sugli episodi usano la cronologia del server multimediale o di Tracearr; scegline uno nelle Impostazioni ed esegui una sincronizzazione.",
+    "truncated": "Vengono mostrate le prime 100 serie controllate. Eseguendo la regola vengono controllate tutte.",
+    "templateName": "Rimuovi episodi visti",
+    "templateDescription": "Rimuove gli episodi una volta visti e mantiene il resto della serie. Funziona anche mentre si sta ancora guardando.",
+    "easyHint": "Vuoi mantenere le serie e rimuovere solo gli episodi già visti?",
+    "easyHintAction": "Crea una regola sugli episodi",
+    "wholeItem": "Film e serie interi",
+    "removePerson": "Rimuovi {{name}}",
+    "owner": "Proprietario",
+    "pickPeople": "Scegli le persone…",
+    "addPerson": "Aggiungi un'altra persona…",
+    "searchPeople": "Cerca persone",
+    "noMorePeople": "Sono già stati scelti tutti"
   }
 }

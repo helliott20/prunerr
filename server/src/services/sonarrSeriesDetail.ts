@@ -13,6 +13,7 @@ import type {
   SonarrQueueRecord,
   SonarrSeries,
 } from './types';
+import type { EpisodeViewer } from './episodeWatches';
 
 /** Where an episode stands in Sonarr, in the order the UI cares about. */
 export type SonarrEpisodeState =
@@ -78,6 +79,8 @@ export interface SonarrEpisodeSummary {
   download?: SonarrEpisodeDownload;
   /** Set when this episode is sitting in the deletion queue. */
   queued?: SonarrEpisodeQueued;
+  /** Who played this episode on the media server, most recent first. */
+  watchedBy?: EpisodeViewer[];
 }
 
 export interface SonarrSeasonSummary {

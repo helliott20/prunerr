@@ -111,7 +111,8 @@
     "and": "et",
     "blocked": {
       "nested": "La configuration facile ne peut pas afficher cette règle : elle contient un groupe de conditions.",
-      "not": "La configuration facile ne peut pas afficher cette règle : elle utilise « Aucune »."
+      "not": "La configuration facile ne peut pas afficher cette règle : elle utilise « Aucune ».",
+      "episodes": "La configuration simple ne peut pas afficher cette règle : elle supprime des épisodes vus."
     },
     "cond": {
       "addedLongAgo": "ont été ajoutés il y a plus de",
@@ -282,7 +283,8 @@
     "failedMsg": "Échec de l'exécution de la règle",
     "failedTitle": "Échec de la règle",
     "noMatchesMsg": "« {{name}} » n'a correspondu à aucun élément",
-    "noMatchesTitle": "Aucune correspondance"
+    "noMatchesTitle": "Aucune correspondance",
+    "executedEpisodesMsg": "« {{name}} » a trouvé {{matched}} épisode(s) vu(s), {{processed}} ajouté(s) à la file"
   },
   "user": {
     "days": "jours",
@@ -306,5 +308,55 @@
     "placeholder": "",
     "removed": "",
     "shows": ""
+  },
+  "episodes": {
+    "removeLabel": "Quoi supprimer",
+    "wholeShow": "La série entière",
+    "watchedEpisodes": "Épisodes vus",
+    "removeHint": "Met en file les épisodes terminés, même si la série est encore regardée. Les conditions ci-dessous choisissent les séries.",
+    "wholeShowHint": "Met toute la série en file quand elle correspond.",
+    "showConditions": "Seulement les séries qui correspondent (facultatif)",
+    "watchedByLabel": "Vu par",
+    "anyone": "N’importe qui",
+    "everyoneNamed": "Tous ceux que je choisis",
+    "everyoneHint": "Un épisode attend que chaque personne choisie l’ait terminé.",
+    "people": "Personnes",
+    "addName": "Ajouter un nom",
+    "pickSomeone": "Choisissez au moins une personne.",
+    "waitLabel": "Attendre après la dernière lecture",
+    "days": "jours",
+    "waitHint": "Compté depuis la dernière lecture de l’épisode par quiconque : le revoir relance l’attente.",
+    "wholeSeasons": "Saisons entières uniquement",
+    "wholeSeasonsHint": "Attendre que chaque épisode d’une saison corresponde, puis mettre la saison en file.",
+    "alreadyQueued": "{{count}} déjà en file",
+    "showsProtected_one": "{{count}} série protégée ignorée",
+    "showsProtected_other": "{{count}} séries protégées ignorées",
+    "showsUnavailable_one": "{{count}} série introuvable dans Sonarr",
+    "showsUnavailable_other": "{{count}} séries introuvables dans Sonarr",
+    "noneYet": "Aucun épisode vu ne correspond encore.",
+    "showSummary_one": "{{count}} épisode",
+    "showSummary_other": "{{count}} épisodes",
+    "queued": "en file",
+    "summaryAnyone": "quelqu’un",
+    "summary": "Épisodes vus : {{days}} jours après que {{who}} les a vus",
+    "summarySeasons": "saisons entières",
+    "previewLabel": "{{episodes}} dans {{shows}}",
+    "episodeWord_one": "épisode",
+    "episodeWord_other": "épisodes",
+    "showSummaryShows_one": "{{count}} série",
+    "showSummaryShows_other": "{{count}} séries",
+    "noWatchHistory": "Aucun historique de visionnage n’a encore été collecté, donc aucun épisode ne peut correspondre. Les règles d’épisodes utilisent l’historique de votre serveur multimédia ou de Tracearr ; choisissez-en un dans les paramètres et lancez une synchronisation.",
+    "truncated": "Affichage des 100 premières séries vérifiées. L’exécution de la règle les vérifie toutes.",
+    "templateName": "Nettoyer les épisodes vus",
+    "templateDescription": "Supprime les épisodes une fois vus et garde le reste de la série. Fonctionne même en cours de visionnage.",
+    "easyHint": "Garder les séries et ne supprimer que les épisodes vus ?",
+    "easyHintAction": "Créer une règle d’épisodes",
+    "wholeItem": "Films et séries entiers",
+    "removePerson": "Retirer {{name}}",
+    "owner": "Propriétaire",
+    "pickPeople": "Choisir des personnes…",
+    "addPerson": "Ajouter une autre personne…",
+    "searchPeople": "Rechercher des personnes",
+    "noMorePeople": "Tout le monde est déjà choisi"
   }
 }

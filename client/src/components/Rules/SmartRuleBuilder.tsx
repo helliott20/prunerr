@@ -18,6 +18,7 @@ import {
   Plus,
   Trash2,
   X,
+  ListVideo,
 } from 'lucide-react';
 import { rulesApi, libraryApi, RuleSuggestion } from '@/services/api';
 import { Card } from '@/components/common/Card';
@@ -32,9 +33,12 @@ import type {
   ConditionGroupNode,
   ConditionLeaf,
   RuleConditionsV2,
+  EpisodeRuleOptions,
 } from '@/types';
 import { deletionActionDescription, deletionActionOptions } from '@/lib/deletionActions';
 import { Dropdown } from '@/components/common/dropdown';
+import { AnimatedSwap, Collapse } from '@/components/common/Collapse';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ConditionEditor, SingleConditionEditor } from './ConditionEditor';
 import {
   SENTENCE_CONDITIONS,
@@ -50,6 +54,8 @@ import {
 import { SegmentedControl } from '@/components/Settings/components/SegmentedControl';
 import { useIsDesktop } from '@/hooks/useIsDesktop';
 import { LivePreview } from './LivePreview';
+import { EpisodeOptionsEditor, EpisodePreview } from './EpisodeRuleSection';
+import { DEFAULT_EPISODE_OPTIONS, episodeOptionsValid } from '@/lib/episodeRules';
 import { MobilePreviewSheet } from './MobilePreviewSheet';
 import {
   emptyRoot,
@@ -164,6 +170,10 @@ export function SmartRuleBuilder({
   const [gracePeriod, setGracePeriod] = useState(7);
   const [deletionAction, setDeletionAction] = useState<DeletionAction>('unmonitor_and_delete');
   const [resetOverseerr, setResetOverseerr] = useState(false);
+  // TV rules can queue a show's watched episodes instead of the whole show.
+  const [removeTarget, setRemoveTarget] = useState<'items' | 'episodes'>('items');
+  const [episodeOptions, setEpisodeOptions] = useState<EpisodeRuleOptions>(DEFAULT_EPISODE_OPTIONS);
+  const episodeMode = mediaType === 'show' && removeTarget === 'episodes';
 
   // Easy Setup state
   const [easySubject, setEasySubject] = useState<'all' | 'movie' | 'show'>('all');
@@ -284,6 +294,8 @@ export function SmartRuleBuilder({
       setGracePeriod(editingRule.gracePeriodDays || 7);
       setDeletionAction((editingRule.deletionAction as DeletionAction) || 'unmonitor_and_delete');
       setResetOverseerr(editingRule.resetOverseerr || false);
+      setRemoveTarget(editingRule.episodeOptions ? 'episodes' : 'items');
+      setEpisodeOptions(editingRule.episodeOptions ?? DEFAULT_EPISODE_OPTIONS);
     } else {
       setMode('templates');
       setSelectedTemplate(null);
@@ -295,6 +307,8 @@ export function SmartRuleBuilder({
       setGracePeriod(7);
       setDeletionAction('unmonitor_and_delete');
       setResetOverseerr(false);
+      setRemoveTarget('items');
+      setEpisodeOptions(DEFAULT_EPISODE_OPTIONS);
       // Reset easy setup
       setEasySubject('all');
       setEasyConditions([]);
@@ -339,6 +353,19 @@ export function SmartRuleBuilder({
       const next = removeNode(prev, path);
       return next.kind === 'group' ? next : prev;
     });
+  };
+
+  /** Open the Custom Builder ready for an episode rule (the only place its settings live). */
+  const startEpisodeRule = () => {
+    const name = (mode === 'easy' ? easyRuleName : ruleName).trim();
+    setRuleName(name || t('episodes.templateName', 'Clear watched episodes'));
+    setSelectedTemplate(null);
+    setMediaType('show');
+    setRemoveTarget('episodes');
+    setEpisodeOptions(DEFAULT_EPISODE_OPTIONS);
+    setRoot({ kind: 'group', logic: 'AND', children: [] });
+    if (deletionAction === 'full_removal') setDeletionAction('unmonitor_and_delete');
+    setMode('custom');
   };
 
   const startBlank = () => {
@@ -389,7 +416,15 @@ export function SmartRuleBuilder({
   // Whether the custom tree can be shown as an Easy Setup sentence. Only a
   // rule actually being built blocks the tab — an empty builder never does.
   const easyFromCustom = treeToSentence(root);
-  const easyBlocked = mode === 'custom' && root.children.length > 0 && !easyFromCustom.ok;
+  // Easy Setup has no episode settings, so an episode rule stays in the Custom Builder.
+  const easyBlockedByEpisodes = mode === 'custom' && episodeMode;
+  const easyBlocked =
+    easyBlockedByEpisodes || (mode === 'custom' && root.children.length > 0 && !easyFromCustom.ok);
+
+  const episodeEasyBlockerText = t(
+    'easy.blocked.episodes',
+    'Easy Setup can’t show this rule: it removes watched episodes.'
+  );
 
   const easyBlockerText = (blocker: EasySetupBlocker): string => {
     switch (blocker.kind) {
@@ -408,6 +443,7 @@ export function SmartRuleBuilder({
   const switchMode = (next: BuilderMode) => {
     if (next === mode) return;
     if (next === 'easy' && mode === 'custom') {
+      if (episodeMode) return;
       if (!easyFromCustom.ok && root.children.length > 0) return;
       if (easyFromCustom.ok && (root.children.length > 0 || easyConditions.length === 0)) {
         setEasyConditions(easyFromCustom.conditions);
@@ -439,7 +475,9 @@ export function SmartRuleBuilder({
   const canSave =
     mode === 'easy'
       ? easyRuleName.trim().length > 0 && hasEasyConditions
-      : ruleName.trim().length > 0 && hasConditions;
+      : ruleName.trim().length > 0 &&
+        // An episode rule may leave the show conditions empty: it then covers every show.
+        (episodeMode ? episodeOptionsValid(episodeOptions) : hasConditions);
 
   const handleSave = () => {
     if (mode === 'easy') {
@@ -462,6 +500,7 @@ export function SmartRuleBuilder({
         deletionAction: easyDeletionAction,
         resetOverseerr: easyResetOverseerr,
         libraryKeys,
+        episodeOptions: null,
         // Editing in Easy Setup must not reset what it doesn't show.
         priority,
         enabled: editingRule?.enabled ?? true,
@@ -487,8 +526,9 @@ export function SmartRuleBuilder({
       libraryKeys,
       conditions: { version: 2, root: cleanRoot },
       gracePeriodDays: gracePeriod,
-      deletionAction,
-      resetOverseerr,
+      deletionAction: episodeMode && deletionAction === 'full_removal' ? 'unmonitor_and_delete' : deletionAction,
+      resetOverseerr: episodeMode ? false : resetOverseerr,
+      episodeOptions: episodeMode ? episodeOptions : null,
       priority,
       enabled: editingRule?.enabled ?? true,
     });
@@ -601,7 +641,13 @@ export function SmartRuleBuilder({
               type="button"
               onClick={() => switchMode('easy')}
               disabled={easyBlocked}
-              title={!easyFromCustom.ok && mode === 'custom' ? easyBlockerText(easyFromCustom.blocker) : undefined}
+              title={
+                easyBlockedByEpisodes
+                  ? episodeEasyBlockerText
+                  : !easyFromCustom.ok && mode === 'custom'
+                    ? easyBlockerText(easyFromCustom.blocker)
+                    : undefined
+              }
               className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed ${
                 mode === 'easy'
                   ? 'bg-accent-500/20 text-surface-50 ring-1 ring-inset ring-accent-500/50'
@@ -624,8 +670,13 @@ export function SmartRuleBuilder({
               {t('tabs.custom', 'Custom Builder')}
             </button>
           </div>
-          {easyBlocked && !easyFromCustom.ok && (
-            <p className="text-xs text-surface-500 mb-6">{easyBlockerText(easyFromCustom.blocker)}</p>
+          {easyBlockedByEpisodes ? (
+            <p className="text-xs text-surface-500 mb-6">{episodeEasyBlockerText}</p>
+          ) : (
+            easyBlocked &&
+            !easyFromCustom.ok && (
+              <p className="text-xs text-surface-500 mb-6">{easyBlockerText(easyFromCustom.blocker)}</p>
+            )
           )}
 
           {/* Templates Mode */}
@@ -634,6 +685,29 @@ export function SmartRuleBuilder({
               <p className="text-surface-400 text-sm">
                 {t('templates.intro', 'Choose a template based on your library. These are personalized suggestions.')}
               </p>
+
+              {/* Always offered: it doesn't depend on library suggestions. */}
+              <button
+                type="button"
+                onClick={startEpisodeRule}
+                className="w-full text-left p-4 rounded-lg border-2 border-cyan-500/30 bg-cyan-500/5 hover:border-cyan-500/60 transition-colors"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="p-2 rounded-lg bg-cyan-500/15">
+                    <ListVideo className="w-5 h-5 text-cyan-text" />
+                  </div>
+                  <div className="flex-1">
+                    <h4 className="font-medium text-surface-50">{t('episodes.templateName', 'Clear watched episodes')}</h4>
+                    <p className="text-sm text-surface-400 mt-1">
+                      {t(
+                        'episodes.templateDescription',
+                        'Remove episodes once they have been watched, and keep the rest of the show. Works while people are still part-way through.'
+                      )}
+                    </p>
+                  </div>
+                  <ChevronRight className="w-5 h-5 text-surface-500 self-center" />
+                </div>
+              </button>
 
               {suggestionsLoading ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -729,6 +803,19 @@ export function SmartRuleBuilder({
                   placeholder={t('easy.ruleNamePlaceholder', 'e.g., Clean up unwatched content')}
                 />
               </div>
+
+              {/* Episode rules need the Custom Builder; point the way from here. */}
+              {easySubject !== 'movie' && (
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-cyan-500/25 bg-cyan-500/5 px-4 py-3">
+                  <ListVideo className="hidden sm:block w-5 h-5 text-cyan-text shrink-0" />
+                  <p className="text-sm text-surface-300 flex-1">
+                    {t('episodes.easyHint', 'Want to keep shows and only clear out the episodes people have watched?')}
+                  </p>
+                  <Button type="button" variant="secondary" size="sm" onClick={startEpisodeRule} className="shrink-0">
+                    {t('episodes.easyHintAction', 'Set up an episode rule')}
+                  </Button>
+                </div>
+              )}
 
               {/* Sentence builder */}
               <div className="bg-surface-800/50 rounded-xl p-5 border border-surface-700/50">
@@ -966,11 +1053,56 @@ export function SmartRuleBuilder({
 
               {libraryPicker}
 
+              {/* Shown before TV Shows is picked so the option can be found; choosing episodes picks TV Shows. */}
+              {mediaType !== 'movie' && (
+                <div>
+                  <label className="block text-sm font-medium text-surface-200 mb-1">
+                    {t('episodes.removeLabel', 'What to remove')}
+                  </label>
+                  <SegmentedControl
+                    value={episodeMode ? 'episodes' : 'items'}
+                    options={[
+                      {
+                        value: 'items' as const,
+                        label: mediaType === 'show' ? t('episodes.wholeShow', 'The whole show') : t('episodes.wholeItem', 'Whole movies and shows'),
+                      },
+                      { value: 'episodes' as const, label: t('episodes.watchedEpisodes', 'Watched episodes') },
+                    ]}
+                    onChange={(next) => {
+                      setRemoveTarget(next);
+                      if (next === 'episodes') setMediaType('show');
+                      if (next === 'episodes' && deletionAction === 'full_removal') {
+                        setDeletionAction('unmonitor_and_delete');
+                      }
+                    }}
+                    ariaLabel={t('episodes.removeLabel', 'What to remove')}
+                  />
+                  <AnimatedSwap swapKey={episodeMode ? 'episodes' : 'items'}>
+                    <p className="text-xs text-surface-500 mt-1">
+                      {episodeMode
+                        ? t(
+                            'episodes.removeHint',
+                            'Queues episodes people have finished, even while they are still watching the show. The conditions below pick which shows.'
+                          )
+                        : t('episodes.wholeShowHint', 'Queues the whole show when it matches.')}
+                    </p>
+                  </AnimatedSwap>
+                </div>
+              )}
+
+              <Collapse open={episodeMode} gap={20}>
+                <EpisodeOptionsEditor value={episodeOptions} onChange={setEpisodeOptions} />
+              </Collapse>
+
               {/* Tree editor */}
               <div>
-                <label className="block text-sm font-medium text-surface-200 mb-2">
-                  {t('card.conditionsHeading', 'Conditions')}
-                </label>
+                <AnimatedSwap swapKey={episodeMode ? 'episodes' : 'items'}>
+                  <label className="block text-sm font-medium text-surface-200 mb-2">
+                    {episodeMode
+                      ? t('episodes.showConditions', 'Only shows that match (optional)')
+                      : t('card.conditionsHeading', 'Conditions')}
+                  </label>
+                </AnimatedSwap>
                 <ConditionEditor
                   node={root}
                   path={[]}
@@ -982,7 +1114,7 @@ export function SmartRuleBuilder({
               </div>
 
               {/* Action section */}
-              {hasConditions && (
+              <Collapse open={hasConditions || episodeMode} gap={20}>
                 <div className="pt-5 border-t border-surface-700 space-y-5">
                   <div>
                     <label className="block text-sm font-medium text-surface-200 mb-2">
@@ -1007,7 +1139,11 @@ export function SmartRuleBuilder({
                     </label>
                     <Dropdown
                       value={deletionAction}
-                      options={deletionActionOptions()}
+                      options={
+                        episodeMode
+                          ? deletionActionOptions().filter((o) => o.value !== 'full_removal')
+                          : deletionActionOptions()
+                      }
                       onChange={setDeletionAction}
                       ariaLabel={t('fields.deletionAction', 'Deletion Action')}
                       className="w-full"
@@ -1017,6 +1153,7 @@ export function SmartRuleBuilder({
                     </p>
                   </div>
 
+                  <Collapse open={!episodeMode} gap={20}>
                   <div>
                     <label className="flex items-center gap-3 cursor-pointer">
                       <input
@@ -1031,6 +1168,19 @@ export function SmartRuleBuilder({
                       {t('fields.resetSeerrDesc', 'Allow users to re-request this content after deletion.')}
                     </p>
                   </div>
+                  </Collapse>
+                </div>
+              </Collapse>
+
+              {/* Phones and tablets have no side panel: the episode preview goes here. */}
+              {episodeMode && (
+                <div className="lg:hidden">
+                  <EpisodePreview
+                    root={root}
+                    libraryKeys={libraryKeys}
+                    options={episodeOptions}
+                    deletionAction={deletionAction}
+                  />
                 </div>
               )}
             </div>
@@ -1042,6 +1192,23 @@ export function SmartRuleBuilder({
             swap in the floating chip + bottom sheet (see below) for a more
             thumb-friendly layout that doesn't steal half the screen. */}
         <div className="hidden lg:flex lg:w-96 lg:flex-shrink-0 lg:border-l border-surface-700/50 p-6 flex-col overflow-y-auto">
+          <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={mode === 'custom' && episodeMode ? 'episodes' : 'items'}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            className="flex flex-col flex-1 min-h-0"
+          >
+          {mode === 'custom' && episodeMode ? (
+            <EpisodePreview
+              root={root}
+              libraryKeys={libraryKeys}
+              options={episodeOptions}
+              deletionAction={deletionAction}
+            />
+          ) : (
           <LivePreview
             root={mode === 'easy' ? easyRoot : root}
             mediaType={mode === 'easy' ? easySubject : mediaType}
@@ -1052,10 +1219,14 @@ export function SmartRuleBuilder({
             // Phones get the forecast in the sheet instead; it's the heavy call.
             showForecast={isDesktop}
           />
+          )}
+          </motion.div>
+          </AnimatePresence>
         </div>
       </div>
 
       {/* Mobile-only floating live-preview chip + bottom sheet */}
+      {!(mode === 'custom' && episodeMode) && (
       <MobilePreviewSheet
         root={mode === 'easy' ? easyRoot : root}
         mediaType={mode === 'easy' ? easySubject : mediaType}
@@ -1064,6 +1235,7 @@ export function SmartRuleBuilder({
         ruleId={editingRule ? Number(editingRule.id) : undefined}
         deletionAction={mode === 'easy' ? easyDeletionAction : deletionAction}
       />
+      )}
     </div>,
     document.body
   );

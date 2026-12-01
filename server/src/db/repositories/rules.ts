@@ -1,4 +1,5 @@
 import { getDatabase } from '../index';
+import { EpisodeRuleOptionsSchema, type EpisodeRuleOptions } from '../../types';
 import type {
   Rule,
   CreateRuleInput,
@@ -34,8 +35,22 @@ interface RuleRow {
   deletion_action: string | null;
   reset_overseerr: number | null;
   priority: number | null;
+  episode_options?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+/** Parse stored episode-rule options; anything unreadable means a whole-item rule. */
+function parseEpisodeOptions(value: string | null | undefined): EpisodeRuleOptions | null {
+  if (!value) return null;
+  try {
+    const parsed = EpisodeRuleOptionsSchema.safeParse(JSON.parse(value));
+    if (parsed.success) return parsed.data;
+  } catch {
+    /* fall through */
+  }
+  logger.warn(`Failed to parse rule episode_options: ${value}`);
+  return null;
 }
 
 /** Parse the stored library_keys JSON. Null/invalid/empty all mean "all libraries". */
@@ -60,6 +75,8 @@ function serializeLibraryKeys(keys: string[] | null | undefined): string | null 
 }
 
 function rowToRule(row: RuleRow): Rule {
+  const episodeOptions = parseEpisodeOptions(row.episode_options);
+  const episodeOptionsInvalid = Boolean(row.episode_options) && !episodeOptions;
   return {
     id: row.id,
     name: row.name,
@@ -69,11 +86,15 @@ function rowToRule(row: RuleRow): Rule {
     library_keys: parseLibraryKeys(row.library_keys),
     conditions: row.conditions,
     action: row.action as RuleAction,
-    enabled: Boolean(row.enabled),
+    // Episode options that can't be read would turn the rule into one that
+    // queues whole shows, so keep it switched off until it is saved again.
+    enabled: Boolean(row.enabled) && !episodeOptionsInvalid,
     grace_period_days: row.grace_period_days ?? 7,
     deletion_action: row.deletion_action ?? 'delete_files',
     reset_overseerr: Boolean(row.reset_overseerr),
     priority: row.priority ?? 0,
+    episode_options: episodeOptions,
+    ...(episodeOptionsInvalid ? { episode_options_invalid: true } : {}),
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
@@ -88,7 +109,7 @@ export function getAllRules(): Rule[] {
 export function getEnabledRules(): Rule[] {
   const db = getDatabase();
   const stmt = db.prepare<[], RuleRow>('SELECT * FROM rules WHERE enabled = 1 ORDER BY priority DESC, id ASC');
-  return stmt.all().map(rowToRule);
+  return stmt.all().map(rowToRule).filter((rule) => rule.enabled);
 }
 
 export function getRuleById(id: number): Rule | null {
@@ -111,8 +132,8 @@ export function createRule(input: CreateRuleInput): Rule {
   const now = new Date().toISOString();
 
   const stmt = db.prepare(`
-    INSERT INTO rules (name, profile_id, type, media_type, library_keys, conditions, action, enabled, grace_period_days, deletion_action, reset_overseerr, priority, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO rules (name, profile_id, type, media_type, library_keys, conditions, action, enabled, grace_period_days, deletion_action, reset_overseerr, priority, episode_options, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   const result = stmt.run(
@@ -128,6 +149,7 @@ export function createRule(input: CreateRuleInput): Rule {
     input.deletionAction ?? 'unmonitor_and_delete',
     input.resetOverseerr ? 1 : 0,
     input.priority ?? 0,
+    input.episode_options ? JSON.stringify(input.episode_options) : null,
     now,
     now
   );
@@ -196,6 +218,10 @@ export function updateRule(id: number, input: UpdateRuleInput): Rule | null {
   if (input.resetOverseerr !== undefined) {
     updates.push('reset_overseerr = ?');
     params.push(input.resetOverseerr ? 1 : 0);
+  }
+  if (input.episode_options !== undefined) {
+    updates.push('episode_options = ?');
+    params.push(input.episode_options ? JSON.stringify(input.episode_options) : null);
   }
   if (input.priority !== undefined) {
     updates.push('priority = ?');

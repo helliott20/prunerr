@@ -11,6 +11,8 @@ import {
   Download,
   Plus,
   Search,
+  Eye,
+  X,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import i18n from '@/i18n';
@@ -19,11 +21,15 @@ import { Badge } from '@/components/common/Badge';
 import { useMediaServerName } from '@/hooks/useApi';
 import {
   buildEpisodeHistoryEntries,
+  buildWatchEntries,
   episodeCount,
   episodeDetailLines,
+  timelineCategory,
+  timelineMatchesSearch,
+  type TimelineCategory,
   type TimelineEntry,
 } from './episodeActivity';
-import type { ActivityLogEntry, SonarrHistoryEvent } from '@/types';
+import type { ActivityLogEntry, ItemPlay, SonarrHistoryEvent } from '@/types';
 
 // Event type visual configuration (icons/colours only; labels are localised in-component)
 const EVENT_CONFIG: Record<
@@ -60,6 +66,12 @@ const EVENT_CONFIG: Record<
     icon: Download,
     colorClass: 'text-cyan-text',
     bgClass: 'bg-cyan-500/15 border-cyan-500/20',
+  },
+  // Plays from the media server's watch history.
+  watch: {
+    icon: Eye,
+    colorClass: 'text-emerald-text',
+    bgClass: 'bg-emerald-500/15 border-emerald-500/20',
   },
   error: {
     icon: AlertCircle,
@@ -122,7 +134,21 @@ function formatAction(entry: TimelineEntry): string {
     episodes_unqueued: i18n.t('timeline.action.episodesUnqueued', '{{count}} episodes taken out of the queue', { count }),
     episodes_deleted: i18n.t('timeline.action.episodesDeleted', '{{count}} episodes deleted', { count }),
     episodes_unmonitored: i18n.t('timeline.action.episodesUnmonitored', '{{count}} episodes unmonitored', { count }),
+    episodes_watched: i18n.t('timeline.action.episodesWatched', 'Watched {{count}} episodes', { count }),
+    episodes_started: i18n.t('timeline.action.episodesStarted', 'Started {{count}} episodes', { count }),
   };
+  if (entry.action === 'movie_watched') return i18n.t('timeline.action.movieWatched', 'Watched');
+  if (entry.action === 'movie_started') return i18n.t('timeline.action.movieStarted', 'Started watching');
+  // A single episode played reads better named than counted.
+  if (entry.eventType === 'watch' && count === 1) {
+    const [only] = episodeDetailLines(entry, formatBytes);
+    if (only) {
+      const episode = [only.code, only.title].filter(Boolean).join(' · ');
+      return entry.action === 'episodes_started'
+        ? i18n.t('timeline.action.episodeStarted', 'Started {{episode}}', { episode })
+        : i18n.t('timeline.action.episodeWatched', 'Watched {{episode}}', { episode });
+    }
+  }
   if (episodeLabels[entry.action]) return episodeLabels[entry.action]!;
   const label = actionLabels[entry.action];
   if (label) {
@@ -143,7 +169,13 @@ interface ActivityTimelineProps {
   firstScannedAt?: string;
   /** Sonarr history for a show, folded in as grouped download/import rows. */
   sonarrHistory?: SonarrHistoryEvent[];
+  /** Media server plays, folded in as one row per person per day. */
+  plays?: ItemPlay[];
+  isShow?: boolean;
 }
+
+/** Filter chips in display order. */
+const CATEGORY_ORDER: TimelineCategory[] = ['watches', 'queue', 'rules', 'protection', 'downloads', 'scans', 'other'];
 
 function ActivityTimelineImpl({
   entries,
@@ -151,9 +183,13 @@ function ActivityTimelineImpl({
   addedAt,
   firstScannedAt,
   sonarrHistory,
+  plays,
+  isShow = false,
 }: ActivityTimelineProps) {
   const { t } = useTranslation('library');
   const mediaServer = useMediaServerName();
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState<TimelineCategory | 'all'>('all');
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -209,8 +245,33 @@ function ActivityTimelineImpl({
     ...entries,
     ...syntheticEntries,
     ...buildEpisodeHistoryEntries(sonarrHistory ?? []),
+    ...buildWatchEntries(plays ?? [], {
+      isShow,
+      partialLabel: t('timeline.notFinished', 'not finished'),
+    }),
   ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   const hasEntries = allEntries.length > 0;
+
+  const categoryCounts = new Map<TimelineCategory, number>();
+  for (const entry of allEntries) {
+    const c = timelineCategory(entry);
+    categoryCounts.set(c, (categoryCounts.get(c) ?? 0) + 1);
+  }
+  const visibleEntries = allEntries.filter(
+    (entry) =>
+      (category === 'all' || timelineCategory(entry) === category) &&
+      timelineMatchesSearch(entry, formatAction(entry), search)
+  );
+  const filtering = category !== 'all' || search.trim() !== '';
+  const categoryLabels: Record<TimelineCategory, string> = {
+    watches: t('timeline.filters.watches', 'Watching'),
+    queue: t('timeline.filters.queue', 'Queue & deletions'),
+    rules: t('timeline.filters.rules', 'Rules'),
+    protection: t('timeline.filters.protection', 'Protection'),
+    downloads: t('timeline.filters.downloads', 'Downloads'),
+    scans: t('timeline.filters.scans', 'Scans'),
+    other: t('timeline.filters.other', 'Other'),
+  };
 
   // Icon overrides for synthetic entries
   const SYNTHETIC_ICONS: Record<string, typeof Plus> = {
@@ -231,39 +292,123 @@ function ActivityTimelineImpl({
   }
 
   return (
-    <div className="relative">
-      {/* Vertical timeline line */}
-      <div className="absolute left-5 top-5 bottom-5 w-px bg-surface-700/50" />
-
-      <div className="space-y-1">
-        {allEntries.map((entry, index) => {
-          const config = EVENT_CONFIG[entry.eventType] || {
-            icon: AlertCircle,
-            colorClass: 'text-surface-400',
-            bgClass: 'bg-surface-800/50 border-surface-700/30',
-          };
-          const actorConfig = ACTOR_CONFIG[entry.actorType] || {
-            variant: 'default' as const,
-          };
-          const EventIcon = SYNTHETIC_ICONS[entry.action] || config.icon;
-          const isFirst = index === 0;
-          const isLast = index === allEntries.length - 1;
-
-          return (
-            <TimelineRow
-              key={entry.id}
-              entry={entry}
-              icon={EventIcon}
-              colorClass={config.colorClass}
-              bgClass={config.bgClass}
-              actorVariant={actorConfig.variant}
-              isFirst={isFirst}
-              isLast={isLast}
+    <div>
+      {/* Filters */}
+      <div className="mb-5 space-y-3">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-surface-500 pointer-events-none" />
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={t('timeline.filters.search', 'Search activity, people or episodes')}
+            aria-label={t('timeline.filters.search', 'Search activity, people or episodes')}
+            className="w-full pl-9 pr-3 py-2 rounded-xl bg-surface-800/60 border border-surface-700/50 text-sm text-surface-200 placeholder:text-surface-500 focus:outline-none focus:border-accent-500/50"
+          />
+        </div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t('timeline.filters.label', 'Filter activity')}>
+          <CategoryChip
+            active={category === 'all'}
+            onClick={() => setCategory('all')}
+            label={t('timeline.filters.all', 'All')}
+            count={allEntries.length}
+          />
+          {CATEGORY_ORDER.filter((c) => (categoryCounts.get(c) ?? 0) > 0).map((c) => (
+            <CategoryChip
+              key={c}
+              active={category === c}
+              onClick={() => setCategory(c)}
+              label={categoryLabels[c]}
+              count={categoryCounts.get(c) ?? 0}
             />
-          );
-        })}
+          ))}
+        </div>
       </div>
+
+      {visibleEntries.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-10 text-center">
+          <p className="text-surface-400 text-sm font-medium">
+            {t('timeline.noMatches', 'No activity matches these filters')}
+          </p>
+          {filtering && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('');
+                setCategory('all');
+              }}
+              className="mt-3 inline-flex items-center gap-1 text-xs text-accent-text hover:underline"
+            >
+              <X className="w-3 h-3" />
+              {t('timeline.clearFilters', 'Clear filters')}
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="relative">
+          {/* Vertical timeline line */}
+          <div className="absolute left-5 top-5 bottom-5 w-px bg-surface-700/50" />
+
+          <div className="space-y-1">
+            {visibleEntries.map((entry, index) => {
+              const config = EVENT_CONFIG[entry.eventType] || {
+                icon: AlertCircle,
+                colorClass: 'text-surface-400',
+                bgClass: 'bg-surface-800/50 border-surface-700/30',
+              };
+              const actorConfig = ACTOR_CONFIG[entry.actorType] || {
+                variant: 'default' as const,
+              };
+              const EventIcon = SYNTHETIC_ICONS[entry.action] || config.icon;
+              const isFirst = index === 0;
+              const isLast = index === visibleEntries.length - 1;
+
+              return (
+                <TimelineRow
+                  key={entry.id}
+                  entry={entry}
+                  icon={EventIcon}
+                  colorClass={config.colorClass}
+                  bgClass={config.bgClass}
+                  actorVariant={actorConfig.variant}
+                  isFirst={isFirst}
+                  isLast={isLast}
+                />
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
+  );
+}
+
+function CategoryChip({
+  active,
+  onClick,
+  label,
+  count,
+}: {
+  active: boolean;
+  onClick: () => void;
+  label: string;
+  count: number;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn(
+        'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors',
+        active
+          ? 'bg-accent-500/20 text-accent-text border-accent-500/30'
+          : 'bg-surface-800/60 text-surface-400 border-transparent hover:text-surface-200'
+      )}
+    >
+      {label}
+      <span className="tabular-nums opacity-70">{count}</span>
+    </button>
   );
 }
 
@@ -292,11 +437,16 @@ function TimelineRow({
   const { t } = useTranslation('library');
   const [open, setOpen] = useState(false);
 
-  const details = episodeDetailLines(entry, formatBytes);
+  const allDetails = episodeDetailLines(entry, formatBytes);
+  // A single watched episode is already named in the row title.
+  const details = entry.eventType === 'watch' && allDetails.length === 1 ? [] : allDetails;
+  const singleMeta = entry.eventType === 'watch' && allDetails.length === 1 ? allDetails[0]!.meta : undefined;
   const freedBytes = entry.metadata?.['freedBytes'];
   // Rows derived from Sonarr's history are attributed to Sonarr, not to
   // Prunerr's scheduler.
   const fromSonarr = entry.eventType === 'sonarr_history';
+  const isWatch = entry.eventType === 'watch';
+  const moviePlays = entry.metadata?.['plays'];
 
   return (
     <div className={cn('relative flex gap-4 pl-0 py-3 group', isFirst && 'pt-0', isLast && 'pb-0')}>
@@ -316,11 +466,23 @@ function TimelineRow({
           <div className="min-w-0">
             <p className="text-sm font-medium text-surface-200 leading-snug">{formatAction(entry)}</p>
             <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-              <Badge variant={fromSonarr ? 'cyan' : actorVariant} size="sm">
-                {fromSonarr ? 'Sonarr' : actorLabel(entry.actorType)}
-              </Badge>
-              {!fromSonarr && entry.actorName && (
+              {isWatch ? (
+                <Badge variant="emerald" size="sm">
+                  {entry.actorName}
+                </Badge>
+              ) : (
+                <Badge variant={fromSonarr ? 'cyan' : actorVariant} size="sm">
+                  {fromSonarr ? 'Sonarr' : actorLabel(entry.actorType)}
+                </Badge>
+              )}
+              {!fromSonarr && !isWatch && entry.actorName && (
                 <span className="text-xs text-surface-500">{entry.actorName}</span>
+              )}
+              {singleMeta && <span className="text-xs text-surface-500">{singleMeta}</span>}
+              {isWatch && typeof moviePlays === 'number' && moviePlays > 1 && (
+                <span className="text-xs text-surface-500 tabular-nums">
+                  {t('timeline.playCount', '{{count}} plays', { count: moviePlays })}
+                </span>
               )}
               {typeof freedBytes === 'number' && freedBytes > 0 && (
                 <span className="text-xs text-surface-500">{formatBytes(freedBytes)}</span>

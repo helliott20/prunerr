@@ -10,6 +10,8 @@ import { getPressureUsages, readArrStorage, storageAvailability } from '../servi
 import { UnraidService } from '../services/unraid';
 import { getDeletionService } from '../services/deletion';
 import { processDueEpisodeDeletions } from '../services/episodeDeletions';
+import { episodeRunMatches, runEpisodeRule } from '../services/episodeRules';
+import { isEpisodeRule } from '../rules/scope';
 import { PlexUsersService } from '../services/plexUsers';
 import { isSyncInProgress, runLibrarySync } from '../services/syncCoordinator';
 import { logActivity } from '../db/repositories/activity';
@@ -364,8 +366,11 @@ export async function scanLibraries(): Promise<ScanResult> {
 
     // Get all enabled rules. Rules with a Disk pressure condition are left to
     // the disk-pressure monitor, which only removes enough to recover.
-    const enabledRules = rulesRepo.rules.getEnabled().filter((rule) => !ruleUsesDiskPressure(rule));
-    logger.info(`Found ${enabledRules.length} enabled rule(s)`);
+    const activeRules = rulesRepo.rules.getEnabled().filter((rule) => !ruleUsesDiskPressure(rule));
+    // Episode rules queue episodes, not whole items; they run after the items.
+    const enabledRules = activeRules.filter((rule) => !isEpisodeRule(rule));
+    const episodeRules = activeRules.filter((rule) => isEpisodeRule(rule) && rule.action === 'delete');
+    logger.info(`Found ${activeRules.length} enabled rule(s)`);
 
     // Get all monitored media items
     const mediaItems = mediaItemsRepo.fetchAll({ status: 'monitored' as any });
@@ -439,6 +444,17 @@ export async function scanLibraries(): Promise<ScanResult> {
           // Only apply first matching rule
           break;
         }
+      }
+    }
+
+    // Episode rules: queue watched episodes of the shows they cover.
+    for (const rule of episodeRules) {
+      try {
+        const run = await runEpisodeRule(rule, { ctx });
+        itemsFlagged += run.episodesQueued;
+        queuedMatches.push(...episodeRunMatches(rule, run));
+      } catch (episodeError) {
+        logger.error(`Episode rule "${rule.name}" failed:`, episodeError);
       }
     }
 
@@ -1464,7 +1480,7 @@ export async function monitorDiskPressure(): Promise<TaskResult> {
   // matches items known to be on the drive that's low.
   const pressureRules = rulesRepo.rules
     .getEnabled()
-    .filter((rule) => rule.action === 'delete' && ruleUsesDiskPressure(rule));
+    .filter((rule) => rule.action === 'delete' && ruleUsesDiskPressure(rule) && !isEpisodeRule(rule));
   const pressure: DiskPressureState = {
     severity,
     isOnDrive: usages.length === 1 ? () => true : (item) => isOnFilesystem(item, fs),

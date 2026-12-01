@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { arrLinkFor, hasArrService as hasAnyArrService } from '@/lib/links';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, Link } from 'react-router-dom';
-import { Film, Tv, Eye, EyeOff, Trash2, MoreVertical, Shield, Clock, ExternalLink, Check, Info, BarChart3 } from 'lucide-react';
+import { Film, Tv, Eye, EyeOff, Trash2, MoreVertical, Shield, Clock, ExternalLink, Check, Info, BarChart3, Undo2, PlayCircle } from 'lucide-react';
 import { cn, formatBytes, formatRelativeTime } from '@/lib/utils';
 import { useMarkForDeletion, useProtectItem, useUnprotectItem, useSettings } from '@/hooks/useApi';
 import { DeletionOptionsModal, type DeletionOptions } from './DeletionOptionsModal';
+import { useQueuedItemActions } from './useQueuedItemActions';
 import type { MediaItem, Settings } from '@/types';
 
 interface MediaCardProps {
@@ -30,6 +31,7 @@ export default React.memo(function MediaCard({ item, onRefetch, index: _index = 
   const protectMutation = useProtectItem();
   const unprotectMutation = useUnprotectItem();
   const { data: settings } = useSettings();
+  const queued = useQueuedItemActions(item, { onDone: onRefetch, onMenuClose });
 
   // Build external URLs
   const externalLinks = buildExternalLinks(item, settings);
@@ -287,8 +289,30 @@ export default React.memo(function MediaCard({ item, onRefetch, index: _index = 
               <Shield className="w-4 h-4" />
               {item.isProtected ? t('menu.removeProtection', 'Remove Protection') : t('menu.protectItem', 'Protect Item')}
             </button>
+            {item.status === 'queued' && (
+              <>
+                <button
+                  onClick={queued.removeFromQueue}
+                  disabled={queued.isRemoving}
+                  className="w-full px-4 py-2.5 text-left text-sm text-surface-300 hover:bg-surface-700/50 hover:text-surface-50 flex items-center gap-3 transition-colors disabled:opacity-50"
+                >
+                  <Undo2 className="w-4 h-4" />
+                  {t('menu.removeFromQueue', 'Remove from Queue')}
+                </button>
+                <button
+                  onClick={queued.deleteNow}
+                  disabled={!hasArrService}
+                  title={hasArrService ? undefined : t('menu.deleteNowDisabled', 'Configure Sonarr/Radarr in Settings to enable deletion')}
+                  className="w-full px-4 py-2.5 text-left text-sm text-ruby-text hover:bg-ruby-500/10 flex items-center gap-3 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  {t('menu.deleteNow', 'Delete Now')}
+                </button>
+              </>
+            )}
         </div>
       )}
+      {queued.modal}
 
       {/* Card Footer */}
       <div className="p-4 relative">
@@ -330,6 +354,15 @@ export default React.memo(function MediaCard({ item, onRefetch, index: _index = 
               {t('status.protected', 'Protected')}
             </Link>
           )}
+          {item.inProgressProtected && !item.isProtected && item.status !== 'queued' && item.status !== 'deleted' && (
+            <span
+              className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-violet-500/15 text-violet-text text-2xs font-semibold"
+              title={t('detail.inProgressHint', 'Someone is part-way through this show, so rules will leave it alone')}
+            >
+              <PlayCircle className="w-3 h-3" />
+              {t('status.inProgress', 'In progress')}
+            </span>
+          )}
         </div>
 
         {/* Play count indicator */}
@@ -358,6 +391,7 @@ export default React.memo(function MediaCard({ item, onRefetch, index: _index = 
     prev.item.id === next.item.id &&
     prev.item.status === next.item.status &&
     prev.item.isProtected === next.item.isProtected &&
+    prev.item.inProgressProtected === next.item.inProgressProtected &&
     prev.isMenuOpen === next.isMenuOpen &&
     prev.isSelected === next.isSelected &&
     prev.selectable === next.selectable &&

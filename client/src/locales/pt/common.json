@@ -96,7 +96,15 @@
       "protected": "Item protegido",
       "ruleMatched": "Correspondeu a uma regra",
       "scanned": "Análise da biblioteca",
-      "unprotected": "Item desprotegido"
+      "unprotected": "Item desprotegido",
+      "episodesWatched_one": "Viu {{count}} episódio",
+      "episodesWatched_other": "Viu {{count}} episódios",
+      "episodesStarted_one": "Começou {{count}} episódio",
+      "episodesStarted_other": "Começou {{count}} episódios",
+      "movieWatched": "Visto",
+      "movieStarted": "Começou a ver",
+      "episodeWatched": "Viu {{episode}}",
+      "episodeStarted": "Começou {{episode}}"
     },
     "actor": {
       "rule": "Regra",

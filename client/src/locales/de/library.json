@@ -139,7 +139,11 @@
     "openIn": "Öffnen in",
     "protect": "Schützen",
     "protectItem": "Element schützen",
-    "removeProtection": "Schutz entfernen"
+    "removeProtection": "Schutz entfernen",
+    "removeFromQueue": "Aus Warteschlange entfernen",
+    "deleteNow": "Jetzt löschen",
+    "deleteNowDisabled": "Richte Sonarr/Radarr in den Einstellungen ein, um löschen zu können",
+    "actions": "Aktionen"
   },
   "pagination": {
     "showing": "<0>{{from}}</0> bis <1>{{to}}</1> von <2>{{total}}</2> Elementen werden angezeigt"
@@ -174,7 +178,8 @@
       "downloading": "",
       "missing": "",
       "queued": "",
-      "upgradable": ""
+      "upgradable": "",
+      "watched": "Gesehen"
     },
     "heading": "",
     "missingCount_one": "",
@@ -228,7 +233,13 @@
     "unmonitored": "",
     "unreachable": "",
     "updated": "",
-    "upgradable": ""
+    "upgradable": "",
+    "watchedBy": "Gesehen von",
+    "watchedByCount_one": "{{count}} Person",
+    "watchedByCount_other": "{{count}} Personen",
+    "partlyWatched": "begonnen {{when}}",
+    "playCount_one": "×{{count}}",
+    "playCount_other": "×{{count}}"
   },
   "status": {
     "active": "Aktiv",
@@ -252,7 +263,24 @@
     "emptyTitle": "Für dieses Element wurde noch keine Aktivität aufgezeichnet",
     "hideEpisodes": "",
     "showEpisodes_one": "",
-    "showEpisodes_other": ""
+    "showEpisodes_other": "",
+    "notFinished": "nicht beendet",
+    "playCount_one": "{{count}} Wiedergabe",
+    "playCount_other": "{{count}} Wiedergaben",
+    "noMatches": "Keine Aktivität passt zu diesen Filtern",
+    "clearFilters": "Filter zurücksetzen",
+    "filters": {
+      "search": "Aktivität, Personen oder Folgen suchen",
+      "label": "Aktivität filtern",
+      "all": "Alle",
+      "watches": "Angesehen",
+      "queue": "Warteschlange & Löschungen",
+      "rules": "Regeln",
+      "protection": "Schutz",
+      "downloads": "Downloads",
+      "scans": "Scans",
+      "other": "Sonstiges"
+    }
   },
   "toasts": {
     "addedToQueueMsg_one": "{{count}} Element zur Löschwarteschlange hinzugefügt",
@@ -275,7 +303,10 @@
     "syncFailedTitle": "Synchronisierung fehlgeschlagen",
     "syncGenericError": "Beim Synchronisieren ist ein Fehler aufgetreten",
     "unprotectedMsg_one": "{{count}} Element ohne Schutz",
-    "unprotectedMsg_other": "{{count}} Element(e) ohne Schutz"
+    "unprotectedMsg_other": "{{count}} Element(e) ohne Schutz",
+    "removedFromQueueTitle": "Aus Warteschlange entfernt",
+    "removedFromQueueMsg": "„{{title}}“ wird nicht mehr gelöscht",
+    "removeFromQueueFailed": "Konnte nicht aus der Warteschlange entfernt werden"
   },
   "viewers": {
     "episodes": "{{watched}} Folgen",

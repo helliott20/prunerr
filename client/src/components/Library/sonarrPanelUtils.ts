@@ -1,7 +1,7 @@
 import type { SonarrEpisodeSummary, SonarrSeasonSummary } from '@/types';
 
 /** Episode states the Sonarr panel lets you narrow the season tree down to. */
-export type EpisodeFilter = 'all' | 'missing' | 'downloading' | 'upgradable' | 'queued';
+export type EpisodeFilter = 'all' | 'missing' | 'downloading' | 'upgradable' | 'queued' | 'watched';
 
 export interface VisibleSeason {
   /** Unfiltered season: its counts and status strip always show the whole season. */
@@ -25,6 +25,7 @@ export function filterSeasons(
     if (filter === 'missing') return episode.state === 'missing';
     if (filter === 'downloading') return episode.state === 'downloading';
     if (filter === 'queued') return Boolean(episode.queued);
+    if (filter === 'watched') return (episode.watchedBy?.length ?? 0) > 0;
     return Boolean(episode.file?.qualityCutoffNotMet);
   };
 
@@ -60,4 +61,13 @@ export function summariseSelection(
   }
 
   return summary;
+}
+
+/** Episodes anyone has played, across the whole series. */
+export function countWatchedEpisodes(seasons: SonarrSeasonSummary[]): number {
+  let count = 0;
+  for (const season of seasons) {
+    for (const episode of season.episodes) if ((episode.watchedBy?.length ?? 0) > 0) count++;
+  }
+  return count;
 }

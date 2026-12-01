@@ -109,7 +109,8 @@
     "and": "und",
     "blocked": {
       "nested": "Die einfache Einrichtung kann diese Regel nicht anzeigen: Sie enthält eine Bedingungsgruppe.",
-      "not": "Die einfache Einrichtung kann diese Regel nicht anzeigen: Sie verwendet „Keine“."
+      "not": "Die einfache Einrichtung kann diese Regel nicht anzeigen: Sie verwendet „Keine“.",
+      "episodes": "Die einfache Einrichtung kann diese Regel nicht anzeigen: Sie entfernt gesehene Episoden."
     },
     "cond": {
       "addedLongAgo": "wurden hinzugefügt vor mehr als",
@@ -276,7 +277,8 @@
     "failedMsg": "Regel konnte nicht ausgeführt werden",
     "failedTitle": "Regel fehlgeschlagen",
     "noMatchesMsg": "\"{{name}}\" traf auf keine Elemente zu",
-    "noMatchesTitle": "Keine Treffer"
+    "noMatchesTitle": "Keine Treffer",
+    "executedEpisodesMsg": "„{{name}}“ hat {{matched}} gesehene Folge(n) gefunden, {{processed}} neu eingereiht"
   },
   "user": {
     "days": "Tage",
@@ -300,5 +302,55 @@
     "placeholder": "",
     "removed": "",
     "shows": ""
+  },
+  "episodes": {
+    "removeLabel": "Was entfernt wird",
+    "wholeShow": "Die ganze Serie",
+    "watchedEpisodes": "Gesehene Folgen",
+    "removeHint": "Stellt fertig gesehene Folgen in die Warteschlange, auch während die Serie noch geschaut wird. Die Bedingungen unten wählen die Serien.",
+    "wholeShowHint": "Stellt die ganze Serie in die Warteschlange, wenn sie passt.",
+    "showConditions": "Nur passende Serien (optional)",
+    "watchedByLabel": "Gesehen von",
+    "anyone": "Irgendwem",
+    "everyoneNamed": "Alle, die ich wähle",
+    "everyoneHint": "Eine Folge wartet, bis jede hier gewählte Person sie fertig gesehen hat.",
+    "people": "Personen",
+    "addName": "Namen hinzufügen",
+    "pickSomeone": "Wähle mindestens eine Person.",
+    "waitLabel": "Wartezeit nach der letzten Wiedergabe",
+    "days": "Tage",
+    "waitHint": "Gezählt ab der letzten Wiedergabe durch irgendwen, ein erneutes Ansehen startet die Wartezeit neu.",
+    "wholeSeasons": "Nur ganze Staffeln",
+    "wholeSeasonsHint": "Warten, bis jede Folge einer Staffel passt, dann die Staffel einreihen.",
+    "alreadyQueued": "{{count}} bereits eingereiht",
+    "showsProtected_one": "{{count}} geschützte Serie übersprungen",
+    "showsProtected_other": "{{count}} geschützte Serien übersprungen",
+    "showsUnavailable_one": "{{count}} Serie nicht in Sonarr gefunden",
+    "showsUnavailable_other": "{{count}} Serien nicht in Sonarr gefunden",
+    "noneYet": "Noch keine gesehenen Folgen passen.",
+    "showSummary_one": "{{count}} Folge",
+    "showSummary_other": "{{count}} Folgen",
+    "queued": "eingereiht",
+    "summaryAnyone": "irgendwer",
+    "summary": "Gesehene Folgen: {{days}} Tage nachdem {{who}} geschaut hat",
+    "summarySeasons": "ganze Staffeln",
+    "previewLabel": "{{episodes}} in {{shows}}",
+    "episodeWord_one": "Folge",
+    "episodeWord_other": "Folgen",
+    "showSummaryShows_one": "{{count}} Serie",
+    "showSummaryShows_other": "{{count}} Serien",
+    "noWatchHistory": "Es wurde noch kein Wiedergabeverlauf gesammelt, daher kann keine Episode passen. Episodenregeln nutzen den Verlauf deines Medienservers oder von Tracearr; wähle eine Quelle in den Einstellungen und starte eine Synchronisierung.",
+    "truncated": "Es werden die ersten 100 geprüften Serien angezeigt. Beim Ausführen der Regel werden alle geprüft.",
+    "templateName": "Gesehene Episoden aufräumen",
+    "templateDescription": "Entfernt Episoden, sobald sie gesehen wurden, und behält den Rest der Serie. Funktioniert auch, während noch geschaut wird.",
+    "easyHint": "Serien behalten und nur gesehene Episoden entfernen?",
+    "easyHintAction": "Episodenregel einrichten",
+    "wholeItem": "Ganze Filme und Serien",
+    "removePerson": "{{name}} entfernen",
+    "owner": "Besitzer",
+    "pickPeople": "Personen wählen…",
+    "addPerson": "Weitere Person hinzufügen…",
+    "searchPeople": "Personen suchen",
+    "noMorePeople": "Alle sind bereits ausgewählt"
   }
 }

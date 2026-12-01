@@ -89,6 +89,33 @@ export interface RuleCondition {
 
 export type RuleMediaType = 'all' | 'movie' | 'show';
 
+/**
+ * Settings for a rule that queues a show's watched episodes instead of the
+ * whole show. A rule with these set is an "episode rule": its conditions pick
+ * the shows, and these pick the episodes.
+ */
+export interface EpisodeRuleOptions {
+  /** Whose finished play counts: anyone's, or every one of `users`. */
+  watchedBy: 'anyone' | 'all';
+  users: string[];
+  /** Days since anyone last played the episode. */
+  daysSinceWatched: number;
+  /** Only queue a season once every episode in it qualifies. */
+  wholeSeasons: boolean;
+}
+
+export const EpisodeRuleOptionsSchema = z
+  .object({
+    watchedBy: z.enum(['anyone', 'all']),
+    users: z.array(z.string().min(1).max(200)).max(100).default([]),
+    daysSinceWatched: z.number().int().min(0).max(3650),
+    wholeSeasons: z.boolean().default(false),
+  })
+  .refine((o) => o.watchedBy === 'anyone' || o.users.length > 0, {
+    message: 'Pick at least one person, or count anyone\'s plays',
+    path: ['users'],
+  });
+
 export interface Rule {
   id: number;
   name: string;
@@ -104,6 +131,10 @@ export interface Rule {
   deletion_action: string;
   reset_overseerr: boolean;
   priority: number;
+  /** Set for rules that queue watched episodes rather than whole items. */
+  episode_options?: EpisodeRuleOptions | null;
+  /** Stored episode options that can't be read; the rule is held off until saved again. */
+  episode_options_invalid?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -244,6 +275,7 @@ export type RuleConditionsPayload =
   | { version: 2; root: unknown };
 
 export interface CreateRuleInput {
+  episode_options?: EpisodeRuleOptions | null;
   name: string;
   profile_id?: number;
   type: RuleType;
@@ -259,6 +291,7 @@ export interface CreateRuleInput {
 }
 
 export interface UpdateRuleInput {
+  episode_options?: EpisodeRuleOptions | null;
   name?: string;
   profile_id?: number;
   type?: RuleType;
@@ -507,10 +540,13 @@ export const CreateRuleSchema = z.object({
   deletionAction: DeletionActionSchema.optional(),
   resetOverseerr: z.boolean().optional(),
   priority: z.number().int().min(0).max(100).optional().default(0),
-}).transform(({ mediaType, libraryKeys, ...rest }) => ({
+  episode_options: EpisodeRuleOptionsSchema.nullable().optional(),
+  episodeOptions: EpisodeRuleOptionsSchema.nullable().optional(),
+}).transform(({ mediaType, libraryKeys, episodeOptions, ...rest }) => ({
   ...rest,
   media_type: rest.media_type || mediaType || 'all',
   library_keys: rest.library_keys !== undefined ? rest.library_keys : libraryKeys ?? null,
+  episode_options: rest.episode_options !== undefined ? rest.episode_options : episodeOptions ?? null,
 }));
 
 export const UpdateRuleSchema = z.object({
@@ -528,10 +564,13 @@ export const UpdateRuleSchema = z.object({
   deletionAction: DeletionActionSchema.optional(),
   resetOverseerr: z.boolean().optional(),
   priority: z.number().int().min(0).max(100).optional(),
-}).transform(({ mediaType, libraryKeys, ...rest }) => ({
+  episode_options: EpisodeRuleOptionsSchema.nullable().optional(),
+  episodeOptions: EpisodeRuleOptionsSchema.nullable().optional(),
+}).transform(({ mediaType, libraryKeys, episodeOptions, ...rest }) => ({
   ...rest,
   media_type: rest.media_type || mediaType,
   library_keys: rest.library_keys !== undefined ? rest.library_keys : libraryKeys,
+  episode_options: rest.episode_options !== undefined ? rest.episode_options : episodeOptions,
 }));
 
 export const SettingInputSchema = z.object({

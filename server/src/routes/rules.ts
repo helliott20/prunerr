@@ -5,7 +5,17 @@ import rulesRepo from '../db/repositories/rules';
 import settingsRepo from '../db/repositories/settings';
 import collectionsRepo from '../db/repositories/collections';
 import { getDatabase } from '../db/index';
-import { CreateRuleSchema, UpdateRuleSchema, RuleCondition, MediaItem, Rule } from '../types';
+import {
+  CreateRuleSchema,
+  UpdateRuleSchema,
+  EpisodeRuleOptionsSchema,
+  RuleCondition,
+  MediaItem,
+  Rule,
+  type EpisodeRuleOptions,
+} from '../types';
+import { episodeRunMatches, runEpisodeRule } from '../services/episodeRules';
+import watchHistoryCache from '../db/repositories/watchHistoryCache';
 import {
   evaluateNode,
   evaluateRuleConditions,
@@ -13,7 +23,7 @@ import {
   type EvaluationContext,
 } from '../rules/engine';
 import { buildEvaluationContext } from '../rules/context';
-import { ruleScopeMatches } from '../rules/scope';
+import { isEpisodeRule, ruleScopeMatches } from '../rules/scope';
 import { nodeUsesDiskPressure, ruleUsesDiskPressure } from '../rules/diskPressure';
 import type { ConditionNode } from '../rules/types';
 import type { RuleForecastInput } from '../services/forecast';
@@ -127,6 +137,8 @@ interface ClientRule {
   deletionAction: string;
   resetOverseerr: boolean;
   priority: number;
+  /** Set for rules that queue watched episodes rather than whole shows. */
+  episodeOptions: EpisodeRuleOptions | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -156,6 +168,7 @@ function toClientRule(rule: Rule): ClientRule {
     deletionAction: rule.deletion_action,
     resetOverseerr: rule.reset_overseerr,
     priority: rule.priority,
+    episodeOptions: rule.episode_options ?? null,
     createdAt: rule.created_at,
     updatedAt: rule.updated_at,
   };
@@ -741,9 +754,23 @@ function validateRegexSafety(req: Request, res: Response, next: NextFunction): v
   }
 }
 
+/** Disk pressure picks items one at a time until enough space is free; episode rules can't do that. */
+const EPISODE_DISK_PRESSURE_ERROR =
+  'Episode rules cannot use the Disk pressure condition. Remove it, or make this a whole-show rule.';
+
+function conditionsJson(conditions: unknown): string | null {
+  if (conditions === undefined || conditions === null) return null;
+  return typeof conditions === 'string' ? conditions : JSON.stringify(conditions);
+}
+
 // POST /api/rules - Create a new rule
 router.post('/', validateRegexSafety, validateBody(CreateRuleSchema), (req: Request, res: Response) => {
   try {
+    const conditions = conditionsJson(req.body.conditions);
+    if (req.body.episode_options && conditions && ruleUsesDiskPressure({ conditions })) {
+      res.status(400).json({ success: false, error: EPISODE_DISK_PRESSURE_ERROR });
+      return;
+    }
     const rule = rulesRepo.rules.create(req.body);
     res.status(201).json({
       success: true,
@@ -769,6 +796,16 @@ router.put('/:id', validateRegexSafety, validateBody(UpdateRuleSchema), (req: Re
         error: 'Invalid rule ID',
       });
       return;
+    }
+
+    const existing = rulesRepo.rules.getById(id);
+    if (existing) {
+      const episodeOptions = req.body.episode_options !== undefined ? req.body.episode_options : existing.episode_options;
+      const conditions = conditionsJson(req.body.conditions) ?? existing.conditions;
+      if (episodeOptions && ruleUsesDiskPressure({ conditions })) {
+        res.status(400).json({ success: false, error: EPISODE_DISK_PRESSURE_ERROR });
+        return;
+      }
     }
 
     const rule = rulesRepo.rules.update(id, req.body);
@@ -892,12 +929,48 @@ router.post('/:id/run', async (req: Request, res: Response) => {
       return;
     }
 
+    // Unreadable episode options would otherwise run it as a whole-show rule.
+    if (rule.episode_options_invalid) {
+      res.status(400).json({
+        success: false,
+        error: "This episode rule's settings could not be read. Open it and save it again.",
+      });
+      return;
+    }
+
     // Running it now would queue every match; the disk-pressure monitor runs
     // it when space is low and only takes what it needs.
     if (ruleUsesDiskPressure(rule)) {
       res.status(400).json({
         success: false,
         error: 'This rule uses Disk pressure, so it runs on its own when disk space is low.',
+      });
+      return;
+    }
+
+    // Episode rules queue watched episodes of the shows they cover.
+    if (isEpisodeRule(rule)) {
+      const run = await runEpisodeRule(rule);
+      await notifyItemsQueued(episodeRunMatches(rule, run));
+      res.json({
+        success: true,
+        data: {
+          rule: { id: rule.id, name: rule.name, action: rule.action },
+          summary: {
+            totalScanned: run.showsChecked,
+            matched: run.episodesMatched,
+            processed: run.episodesQueued,
+            failed: 0,
+          },
+          results: run.shows.map((show) => ({
+            id: show.item.id,
+            title: show.item.title,
+            action: 'episodes_queued',
+            success: true,
+            episodes: show.queued,
+          })),
+        },
+        message: `Rule executed: ${run.episodesQueued} episodes queued for deletion`,
       });
       return;
     }
@@ -1021,6 +1094,87 @@ router.post('/:id/run', async (req: Request, res: Response) => {
       success: false,
       error: 'Failed to run rule',
     });
+  }
+});
+
+// ============================================================================
+// Episode Rule Preview
+// ============================================================================
+
+// POST /api/rules/preview-episodes - What an episode rule would queue (before saving)
+const EpisodePreviewSchema = z.object({
+  root: ConditionNodeSchema.optional(),
+  libraryKeys: z.array(z.string().min(1)).max(100).optional(),
+  episodeOptions: EpisodeRuleOptionsSchema,
+  deletionAction: z.string().optional(),
+  sampleLimit: z.number().int().min(1).max(50).optional(),
+});
+
+router.post('/preview-episodes', validateBody(EpisodePreviewSchema), async (req: Request, res: Response) => {
+  try {
+    const { root, libraryKeys, episodeOptions, deletionAction, sampleLimit = 20 } =
+      req.body as z.infer<typeof EpisodePreviewSchema>;
+    if (root) validateConditionTree(root);
+    const rule: Rule = {
+      id: 0,
+      name: 'Preview',
+      profile_id: null,
+      type: 'custom',
+      media_type: 'show',
+      library_keys: libraryKeys && libraryKeys.length > 0 ? libraryKeys : null,
+      conditions: JSON.stringify({ version: 2, root: root ?? { kind: 'group', logic: 'AND', children: [] } }),
+      action: 'delete',
+      enabled: true,
+      grace_period_days: 0,
+      deletion_action: deletionAction ?? 'unmonitor_and_delete',
+      reset_overseerr: false,
+      priority: 0,
+      episode_options: episodeOptions,
+      created_at: '',
+      updated_at: '',
+    };
+    // Each show looked up is a Sonarr call; a preview only needs a fair sample.
+    const run = await runEpisodeRule(rule, { dryRun: true, maxLookups: 100 });
+    const shows = [...run.shows]
+      .map((show) => ({
+        id: show.item.id,
+        title: show.item.title,
+        posterUrl: toThumbnailUrl(show.item.poster_url ?? null),
+        size: show.targets.reduce((sum, t) => sum + (t.file?.size ?? 0), 0),
+        episodes: show.targets.map((t) => ({
+          code: `S${String(t.episode.seasonNumber).padStart(2, '0')}E${String(t.episode.episodeNumber).padStart(2, '0')}`,
+          title: t.episode.title,
+          size: t.file?.size ?? 0,
+          alreadyQueued: t.alreadyQueued,
+          watchedBy: t.viewers.filter((v) => v.watched).map((v) => v.user),
+          lastPlayed: t.viewers[0]?.lastWatched ?? null,
+        })),
+      }))
+      .sort((a, b) => b.size - a.size);
+
+    res.json({
+      success: true,
+      data: {
+        showsChecked: run.showsChecked,
+        showsMatched: run.shows.length,
+        showsProtected: run.showsProtected,
+        showsUnavailable: run.showsUnavailable,
+        episodesMatched: run.episodesMatched,
+        alreadyQueued: run.shows.reduce((n, s) => n + s.targets.filter((t) => t.alreadyQueued).length, 0),
+        storageFreedGB: run.bytesMatched / 1024 ** 3,
+        shows: shows.slice(0, sampleLimit),
+        truncated: Boolean(run.truncated),
+        // Episode rules read the cached watch history, which some providers don't fill.
+        noWatchHistory: watchHistoryCache.getCount() === 0,
+      },
+    });
+  } catch (error) {
+    if (error instanceof UnsafeRegexError) {
+      res.status(400).json({ success: false, error: error.message });
+      return;
+    }
+    logger.error('Failed to preview episode rule:', error);
+    res.status(500).json({ success: false, error: 'Failed to preview episode rule' });
   }
 });
 

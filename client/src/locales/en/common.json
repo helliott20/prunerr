@@ -85,7 +85,15 @@
       "protected": "Item protected",
       "ruleMatched": "Matched by rule",
       "scanned": "Library scan",
-      "unprotected": "Item unprotected"
+      "unprotected": "Item unprotected",
+      "episodesWatched_one": "Watched {{count}} episode",
+      "episodesWatched_other": "Watched {{count}} episodes",
+      "episodesStarted_one": "Started {{count}} episode",
+      "episodesStarted_other": "Started {{count}} episodes",
+      "movieWatched": "Watched",
+      "movieStarted": "Started watching",
+      "episodeWatched": "Watched {{episode}}",
+      "episodeStarted": "Started {{episode}}"
     },
     "actor": {
       "rule": "Rule",

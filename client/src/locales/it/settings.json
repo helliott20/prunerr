@@ -502,6 +502,12 @@
     "secretLabel": "Segreto di firma (facoltativo)",
     "secretPlaceholder": "Utilizzato per firmare le richieste con X-Prunerr-Signature",
     "sendTest": "Invia test",
-    "title": "Webhook in uscita"
+    "title": "Webhook in uscita",
+    "headersLabel": "Intestazioni (facoltativo)",
+    "headerName": "Nome intestazione",
+    "headerValue": "Valore intestazione",
+    "addHeader": "Aggiungi intestazione",
+    "removeHeader": "Rimuovi intestazione",
+    "headersHint": "Inviate con ogni richiesta, ad es. Authorization per un topic ntfy protetto. Content-Type e le intestazioni X-Prunerr sono sempre impostate da Prunerr."
   }
 }

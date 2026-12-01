@@ -9,6 +9,7 @@ import {
   CircleSlash,
   Clock,
   Download,
+  Eye,
   FolderOpen,
   HardDrive,
   Layers,
@@ -26,7 +27,7 @@ import { Button } from '@/components/common/Button';
 import { useToast } from '@/components/common/Toast';
 import { DetailField } from './DetailField';
 import { EpisodeDeletionModal, type EpisodeDeletionOptions } from './EpisodeDeletionModal';
-import { filterSeasons, summariseSelection, type EpisodeFilter } from './sonarrPanelUtils';
+import { countWatchedEpisodes, filterSeasons, summariseSelection, type EpisodeFilter } from './sonarrPanelUtils';
 import {
   useCancelSonarrEpisodeDeletions,
   useDeleteSonarrEpisodes,
@@ -36,6 +37,7 @@ import { cn, formatBytes, formatDate, formatRelativeTime } from '@/lib/utils';
 import type {
   SonarrEpisodeState,
   SonarrEpisodeSummary,
+  SonarrEpisodeViewer,
   SonarrSeasonSummary,
 } from '@/types';
 
@@ -79,6 +81,7 @@ function SonarrSeriesPanelImpl({ itemId }: SonarrSeriesPanelProps) {
   const seasons = useMemo(() => data?.seasons ?? [], [data?.seasons]);
   const visibleSeasons = useMemo(() => filterSeasons(seasons, filter), [seasons, filter]);
   const selection = useMemo(() => summariseSelection(seasons, selected), [seasons, selected]);
+  const watchedCount = useMemo(() => countWatchedEpisodes(seasons), [seasons]);
 
   const toggleSeason = (seasonNumber: number) => {
     setExpandedSeasons((current) => {
@@ -416,6 +419,16 @@ function SonarrSeriesPanelImpl({ itemId }: SonarrSeriesPanelProps) {
             count={totals.queuedCount}
           />
         )}
+        {watchedCount > 0 && (
+          <FilterButton
+            active={filter === 'watched'}
+            onClick={() => setFilter('watched')}
+            icon={Eye}
+            label={t('sonarr.filter.watched', 'Watched')}
+            count={watchedCount}
+            color="emerald"
+          />
+        )}
       </div>
 
       {/* Selection actions float over the page, like the library's bulk bar, so
@@ -734,7 +747,8 @@ function EpisodeRow({
   const [open, setOpen] = useState(false);
 
   const style = STATE_STYLES[episode.state];
-  const expandable = Boolean(episode.file || episode.download);
+  const viewers = episode.watchedBy ?? [];
+  const expandable = Boolean(episode.file || episode.download || viewers.length > 0);
 
   const stateLabel: Record<SonarrEpisodeState, string> = {
     downloaded: t('sonarr.state.downloaded', 'Downloaded'),
@@ -794,6 +808,24 @@ function EpisodeRow({
         <Badge variant="violet" size="sm" className="hidden sm:inline-flex">
           <ArrowUpCircle className="w-3 h-3" />
           {t('sonarr.upgradable', 'Upgradable')}
+        </Badge>
+      )}
+
+      {viewers.length > 0 && (
+        <Badge
+          variant={viewers.some((v) => v.watched) ? 'emerald' : 'muted'}
+          size="sm"
+          className="hidden sm:inline-flex max-w-[11rem]"
+          title={viewers
+            .map((v) => `${v.user} · ${formatRelativeTime(v.lastWatched)}`)
+            .join('\n')}
+        >
+          <Eye className="w-3 h-3 flex-shrink-0" />
+          <span className="truncate">
+            {viewers.length === 1
+              ? viewers[0]!.user
+              : t('sonarr.watchedByCount', '{{count}} people', { count: viewers.length })}
+          </span>
         </Badge>
       )}
 
@@ -867,6 +899,7 @@ function EpisodeRow({
 
       {open && (
         <div className="px-4 pb-4 sm:pl-[6.25rem] animate-fade-down">
+          {viewers.length > 0 && <EpisodeViewers viewers={viewers} />}
           {episode.download && (
             <div className="mb-4 rounded-xl border border-cyan-500/20 bg-cyan-500/5 p-3">
               <div className="flex items-center justify-between gap-3 mb-2">
@@ -936,6 +969,47 @@ function EpisodeRow({
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Who played an episode and when, inside an expanded episode row. */
+function EpisodeViewers({ viewers }: { viewers: SonarrEpisodeViewer[] }) {
+  const { t } = useTranslation('library');
+  return (
+    <div className="mb-4">
+      <p className="text-2xs uppercase tracking-wide text-surface-500 mb-2">
+        {t('sonarr.watchedBy', 'Watched by')}
+      </p>
+      <ul className="flex flex-wrap gap-2">
+        {viewers.map((viewer) => (
+          <li
+            key={viewer.user}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs',
+              viewer.watched
+                ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-text'
+                : 'border-surface-600/40 bg-surface-800/60 text-surface-300'
+            )}
+            title={formatDate(viewer.lastWatched)}
+          >
+            <Eye className="w-3 h-3" />
+            <span className="font-medium">{viewer.user}</span>
+            <span className="text-surface-500">
+              {viewer.watched
+                ? formatRelativeTime(viewer.lastWatched)
+                : t('sonarr.partlyWatched', 'started {{when}}', {
+                    when: formatRelativeTime(viewer.lastWatched),
+                  })}
+            </span>
+            {viewer.plays > 1 && (
+              <span className="text-surface-500 tabular-nums">
+                {t('sonarr.playCount', '×{{count}}', { count: viewer.plays })}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -1067,12 +1141,13 @@ function FilterButton({
   icon: React.ElementType;
   label: string;
   count: number;
-  color?: 'ruby' | 'cyan' | 'violet';
+  color?: 'ruby' | 'cyan' | 'violet' | 'emerald';
 }) {
   const colorClasses = {
     ruby: 'bg-ruby-500/20 text-ruby-text border-ruby-500/30',
     cyan: 'bg-cyan-500/20 text-cyan-text border-cyan-500/30',
     violet: 'bg-violet-500/20 text-violet-text border-violet-500/30',
+    emerald: 'bg-emerald-500/20 text-emerald-text border-emerald-500/30',
   };
 
   return (

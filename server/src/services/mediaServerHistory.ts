@@ -149,6 +149,8 @@ export class MediaServerHistoryService implements WatchHistoryProvider {
       media_title: entry.title ?? null,
       media_type: entry.type,
       show_title: entry.grandparentTitle ?? null,
+      season_number: entry.seasonNumber ?? null,
+      episode_number: entry.episodeNumber ?? null,
     };
   }
 

@@ -11,6 +11,9 @@ export interface WatchHistoryCacheEntry {
   media_title: string | null;
   media_type: string | null;
   show_title: string | null;
+  /** Episodes: season/episode number when the provider reported them. */
+  season_number: number | null;
+  episode_number: number | null;
   created_at: string;
 }
 
@@ -24,6 +27,8 @@ interface WatchHistoryCacheRow {
   media_title: string | null;
   media_type: string | null;
   show_title: string | null;
+  season_number: number | null;
+  episode_number: number | null;
   created_at: string;
 }
 
@@ -39,14 +44,24 @@ export function insertBatch(entries: Array<{
   media_title: string | null;
   media_type: string | null;
   show_title: string | null;
+  season_number?: number | null;
+  episode_number?: number | null;
 }>): number {
   if (entries.length === 0) return 0;
   const db = getDatabase();
 
   const stmt = db.prepare(`
     INSERT OR IGNORE INTO watch_history_cache
-      (plex_rating_key, username, watched, stopped_at, session_id, media_title, media_type, show_title)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      (plex_rating_key, username, watched, stopped_at, session_id, media_title, media_type, show_title,
+       season_number, episode_number)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  // A play cached before numbers were recorded picks them up when it is seen
+  // again (a full sync), without counting as a new row.
+  const backfill = db.prepare(`
+    UPDATE watch_history_cache SET season_number = ?, episode_number = ?
+    WHERE session_id = ? AND season_number IS NULL
   `);
 
   const insertMany = db.transaction((items: typeof entries) => {
@@ -61,8 +76,14 @@ export function insertBatch(entries: Array<{
         item.media_title,
         item.media_type,
         item.show_title,
+        item.season_number ?? null,
+        item.episode_number ?? null,
       );
-      if (result.changes > 0) inserted++;
+      if (result.changes > 0) {
+        inserted++;
+      } else if (item.session_id && item.season_number != null && item.episode_number != null) {
+        backfill.run(item.season_number, item.episode_number, item.session_id);
+      }
     }
     return inserted;
   });

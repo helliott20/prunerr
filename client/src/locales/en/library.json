@@ -139,7 +139,11 @@
     "openIn": "Open in",
     "protect": "Protect",
     "protectItem": "Protect Item",
-    "removeProtection": "Remove Protection"
+    "removeProtection": "Remove Protection",
+    "removeFromQueue": "Remove from Queue",
+    "deleteNow": "Delete Now",
+    "deleteNowDisabled": "Configure Sonarr/Radarr in Settings to enable deletion",
+    "actions": "Actions"
   },
   "pagination": {
     "showing": "Showing <0>{{from}}</0> to <1>{{to}}</1> of <2>{{total}}</2> items"
@@ -174,7 +178,8 @@
       "downloading": "Downloading",
       "missing": "Missing",
       "queued": "Queued",
-      "upgradable": "Upgradable"
+      "upgradable": "Upgradable",
+      "watched": "Watched"
     },
     "heading": "Sonarr",
     "missingCount_one": "{{count}} missing",
@@ -228,7 +233,13 @@
     "unmonitored": "Unmonitored",
     "unreachable": "Could not reach Sonarr. Check the connection in Settings.",
     "updated": "updated {{when}}",
-    "upgradable": "Upgradable"
+    "upgradable": "Upgradable",
+    "watchedBy": "Watched by",
+    "watchedByCount_one": "{{count}} person",
+    "watchedByCount_other": "{{count}} people",
+    "partlyWatched": "started {{when}}",
+    "playCount_one": "×{{count}}",
+    "playCount_other": "×{{count}}"
   },
   "status": {
     "active": "Active",
@@ -252,7 +263,24 @@
     "emptyTitle": "No activity recorded for this item yet",
     "hideEpisodes": "Hide episodes",
     "showEpisodes_one": "Show {{count}} episode",
-    "showEpisodes_other": "Show {{count}} episodes"
+    "showEpisodes_other": "Show {{count}} episodes",
+    "notFinished": "not finished",
+    "playCount_one": "{{count}} play",
+    "playCount_other": "{{count}} plays",
+    "noMatches": "No activity matches these filters",
+    "clearFilters": "Clear filters",
+    "filters": {
+      "search": "Search activity, people or episodes",
+      "label": "Filter activity",
+      "all": "All",
+      "watches": "Watching",
+      "queue": "Queue & deletions",
+      "rules": "Rules",
+      "protection": "Protection",
+      "downloads": "Downloads",
+      "scans": "Scans",
+      "other": "Other"
+    }
   },
   "toasts": {
     "addedToQueueMsg_one": "{{count}} item added to deletion queue",
@@ -275,7 +303,10 @@
     "syncFailedTitle": "Sync failed",
     "syncGenericError": "An error occurred while syncing",
     "unprotectedMsg_one": "{{count}} item unprotected",
-    "unprotectedMsg_other": "{{count}} item(s) unprotected"
+    "unprotectedMsg_other": "{{count}} item(s) unprotected",
+    "removedFromQueueTitle": "Removed from queue",
+    "removedFromQueueMsg": "\"{{title}}\" will no longer be deleted",
+    "removeFromQueueFailed": "Could not remove from queue"
   },
   "viewers": {
     "episodes": "{{watched}} episodes",
