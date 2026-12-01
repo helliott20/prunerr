@@ -340,6 +340,11 @@
     "showSummaryShows_one": "{{count}} Serie",
     "showSummaryShows_other": "{{count}} Serien",
     "noWatchHistory": "Es wurde noch kein Wiedergabeverlauf gesammelt, daher kann keine Episode passen. Episodenregeln nutzen den Verlauf deines Medienservers oder von Tracearr; wähle eine Quelle in den Einstellungen und starte eine Synchronisierung.",
-    "truncated": "Es werden die ersten 100 geprüften Serien angezeigt. Beim Ausführen der Regel werden alle geprüft."
+    "truncated": "Es werden die ersten 100 geprüften Serien angezeigt. Beim Ausführen der Regel werden alle geprüft.",
+    "templateName": "Gesehene Episoden aufräumen",
+    "templateDescription": "Entfernt Episoden, sobald sie gesehen wurden, und behält den Rest der Serie. Funktioniert auch, während noch geschaut wird.",
+    "easyHint": "Serien behalten und nur gesehene Episoden entfernen?",
+    "easyHintAction": "Episodenregel einrichten",
+    "wholeItem": "Ganze Filme und Serien"
   }
 }

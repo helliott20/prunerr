@@ -346,6 +346,11 @@
     "showSummaryShows_one": "{{count}} serie",
     "showSummaryShows_other": "{{count}} series",
     "noWatchHistory": "Aún no se ha recopilado historial de reproducción, así que ningún episodio puede coincidir. Las reglas de episodios usan el historial de tu servidor multimedia o de Tracearr; elige uno en Ajustes y ejecuta una sincronización.",
-    "truncated": "Se muestran las primeras 100 series comprobadas. Al ejecutar la regla se comprueban todas."
+    "truncated": "Se muestran las primeras 100 series comprobadas. Al ejecutar la regla se comprueban todas.",
+    "templateName": "Borrar episodios vistos",
+    "templateDescription": "Elimina los episodios una vez vistos y conserva el resto de la serie. Funciona aunque aún se esté viendo.",
+    "easyHint": "¿Quieres conservar las series y borrar solo los episodios vistos?",
+    "easyHintAction": "Crear una regla de episodios",
+    "wholeItem": "Películas y series completas"
   }
 }

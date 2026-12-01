@@ -346,6 +346,11 @@
     "showSummaryShows_one": "{{count}} série",
     "showSummaryShows_other": "{{count}} séries",
     "noWatchHistory": "Ainda não foi recolhido histórico de visualização, por isso nenhum episódio pode corresponder. As regras de episódios usam o histórico do seu servidor de multimédia ou do Tracearr; escolha um nas Definições e execute uma sincronização.",
-    "truncated": "A mostrar as primeiras 100 séries verificadas. Executar a regra verifica todas."
+    "truncated": "A mostrar as primeiras 100 séries verificadas. Executar a regra verifica todas.",
+    "templateName": "Limpar episódios assistidos",
+    "templateDescription": "Remove os episódios depois de vistos e mantém o resto da série. Funciona mesmo enquanto ainda se está a ver.",
+    "easyHint": "Quer manter as séries e limpar só os episódios já vistos?",
+    "easyHintAction": "Criar uma regra de episódios",
+    "wholeItem": "Filmes e séries inteiros"
   }
 }

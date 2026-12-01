@@ -1,3 +1,5 @@
+import { useId } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
 export interface SegmentedOption<T extends string> {
@@ -24,6 +26,9 @@ export function SegmentedControl<T extends string>({
   ariaLabel,
   className,
 }: SegmentedControlProps<T>) {
+  // The selected pill slides between segments rather than jumping.
+  const pillId = useId();
+  const reduce = useReducedMotion();
   return (
     <div
       role="radiogroup"
@@ -49,17 +54,23 @@ export function SegmentedControl<T extends string>({
             title={option.title}
             onClick={() => !option.disabled && onChange(option.value)}
             className={cn(
-              'min-h-[38px] flex-1 rounded-lg px-2 text-xs font-semibold',
+              'relative min-h-[38px] flex-1 rounded-lg px-2 text-xs font-semibold',
               'sm:min-h-0 sm:flex-none sm:px-[13px] sm:py-1.5',
               'transition-colors duration-150',
               'focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/60',
-              selected
-                ? 'bg-accent-500/[0.14] text-accent-text'
-                : 'text-surface-400 hover:text-surface-200',
+              selected ? 'text-accent-text' : 'text-surface-400 hover:text-surface-200',
               option.disabled && 'cursor-not-allowed opacity-40 hover:text-surface-400'
             )}
           >
-            {option.label}
+            {selected && (
+              <motion.span
+                layoutId={pillId}
+                aria-hidden
+                className="absolute inset-0 rounded-lg bg-accent-500/[0.14]"
+                transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 38 }}
+              />
+            )}
+            <span className="relative">{option.label}</span>
           </button>
         );
       })}
