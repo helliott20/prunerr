@@ -37,6 +37,7 @@ import { DeletionOptionsModal, type DeletionOptions } from './DeletionOptionsMod
 import {
   useLibraryItem,
   useItemActivity,
+  useItemPlays,
   useMarkForDeletion,
   useRemoveFromQueue,
   useProtectItem,
@@ -169,6 +170,7 @@ export default function MediaItemDetail() {
   const queryClient = useQueryClient();
   const { data: rawItem, isLoading, isError, error, refetch } = useLibraryItem(id || '');
   const { data: activityEntries, isLoading: activityLoading } = useItemActivity(id || '');
+  const { data: plays } = useItemPlays(id || '');
   const { data: settings } = useSettings();
   // Shares the Sonarr panel's query, so the timeline gets episode history for
   // free (react-query dedupes) and only for shows.
@@ -621,6 +623,8 @@ export default function MediaItemDetail() {
                 addedAt={item.addedAt}
                 firstScannedAt={item.createdAt}
                 {...(sonarrDetail?.history ? { sonarrHistory: sonarrDetail.history } : {})}
+                {...(plays ? { plays } : {})}
+                isShow={item.type === 'tv'}
               />
             </Card>
           </SectionPanel>

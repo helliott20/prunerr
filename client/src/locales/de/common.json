@@ -85,7 +85,15 @@
       "protected": "Element geschützt",
       "ruleMatched": "Von Regel erfasst",
       "scanned": "Bibliotheks-Scan",
-      "unprotected": "Elementschutz aufgehoben"
+      "unprotected": "Elementschutz aufgehoben",
+      "episodesWatched_one": "{{count}} Folge gesehen",
+      "episodesWatched_other": "{{count}} Folgen gesehen",
+      "episodesStarted_one": "{{count}} Folge begonnen",
+      "episodesStarted_other": "{{count}} Folgen begonnen",
+      "movieWatched": "Gesehen",
+      "movieStarted": "Angefangen zu schauen",
+      "episodeWatched": "{{episode}} gesehen",
+      "episodeStarted": "{{episode}} begonnen"
     },
     "actor": {
       "rule": "Regel",

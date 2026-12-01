@@ -263,7 +263,24 @@
     "emptyTitle": "Für dieses Element wurde noch keine Aktivität aufgezeichnet",
     "hideEpisodes": "",
     "showEpisodes_one": "",
-    "showEpisodes_other": ""
+    "showEpisodes_other": "",
+    "notFinished": "nicht beendet",
+    "playCount_one": "{{count}} Wiedergabe",
+    "playCount_other": "{{count}} Wiedergaben",
+    "noMatches": "Keine Aktivität passt zu diesen Filtern",
+    "clearFilters": "Filter zurücksetzen",
+    "filters": {
+      "search": "Aktivität, Personen oder Folgen suchen",
+      "label": "Aktivität filtern",
+      "all": "Alle",
+      "watches": "Angesehen",
+      "queue": "Warteschlange & Löschungen",
+      "rules": "Regeln",
+      "protection": "Schutz",
+      "downloads": "Downloads",
+      "scans": "Scans",
+      "other": "Sonstiges"
+    }
   },
   "toasts": {
     "addedToQueueMsg_one": "{{count}} Element zur Löschwarteschlange hinzugefügt",

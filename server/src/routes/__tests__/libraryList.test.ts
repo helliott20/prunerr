@@ -26,6 +26,7 @@ vi.mock('../../utils/logger', () => ({
 import { initializeDatabase, closeDatabase, getDatabase } from '../../db/index';
 import { createMediaItem } from '../../db/repositories/mediaItems';
 import settingsRepo from '../../db/repositories/settings';
+import watchHistoryCache from '../../db/repositories/watchHistoryCache';
 import libraryRouter from '../library';
 
 let server: Server;
@@ -116,4 +117,27 @@ describe('GET /api/library', () => {
     expect(items['Plain']!.deletionAction).toBeUndefined();
     expect(items['Plain']!.resetOverseerr).toBeUndefined();
   });
+
+describe('GET /api/library/:id/plays', () => {
+  it('lists a show\'s episode plays newest first, matched by key or show title', async () => {
+    const db = getDatabase();
+    const id = (db.prepare("SELECT id FROM media_items WHERE title = 'Watching'").get() as { id: number }).id;
+    const row = { username: 'alice', watched: true, media_type: 'episode', show_title: 'Watching' };
+    watchHistoryCache.insertBatch([
+      { ...row, plex_rating_key: 'ep-a', stopped_at: '2026-11-01T20:00:00Z', session_id: 'p1', media_title: 'One', season_number: 1, episode_number: 1 },
+      { ...row, plex_rating_key: 'ep-b', stopped_at: '2026-11-03T20:00:00Z', session_id: 'p2', media_title: 'Two', username: 'bob', watched: false },
+      { ...row, plex_rating_key: 'other', stopped_at: '2026-11-02T20:00:00Z', session_id: 'p3', media_title: 'X', show_title: 'Something else' },
+    ]);
+    const res = await fetch(`${baseUrl}/${id}/plays`);
+    const json = (await res.json()) as { data: Array<Record<string, unknown>> };
+    expect(json.data).toEqual([
+      { user: 'bob', stoppedAt: '2026-11-03T20:00:00.000Z', watched: false, title: 'Two', seasonNumber: null, episodeNumber: null },
+      { user: 'alice', stoppedAt: '2026-11-01T20:00:00.000Z', watched: true, title: 'One', seasonNumber: 1, episodeNumber: 1 },
+    ]);
+  });
+
+  it('404s for an unknown item', async () => {
+    expect((await fetch(`${baseUrl}/99999/plays`)).status).toBe(404);
+  });
+});
 });

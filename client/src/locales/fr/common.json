@@ -96,7 +96,15 @@
       "protected": "Élément protégé",
       "ruleMatched": "Correspond à une règle",
       "scanned": "Analyse de la bibliothèque",
-      "unprotected": "Élément non protégé"
+      "unprotected": "Élément non protégé",
+      "episodesWatched_one": "A regardé {{count}} épisode",
+      "episodesWatched_other": "A regardé {{count}} épisodes",
+      "episodesStarted_one": "A commencé {{count}} épisode",
+      "episodesStarted_other": "A commencé {{count}} épisodes",
+      "movieWatched": "Regardé",
+      "movieStarted": "A commencé à regarder",
+      "episodeWatched": "A regardé {{episode}}",
+      "episodeStarted": "A commencé {{episode}}"
     },
     "actor": {
       "rule": "Règle",

@@ -31,7 +31,7 @@ import { openSseStream } from '../utils/sse';
 import { formatBytes } from '../utils/format';
 import { toThumbnailUrl } from '../utils/posterUrl';
 import { loadInProgressConfig, isProtectedInProgress, watchProgress } from '../rules/inProgress';
-import { showPlays, viewersFor } from '../services/viewers';
+import { itemPlays, showPlays, viewersFor } from '../services/viewers';
 import { episodeKey, viewersByEpisode } from '../services/episodeWatches';
 
 const router = Router();
@@ -696,6 +696,29 @@ const EpisodeDeletionSchema = z.object({
   gracePeriodDays: z.number().int().min(0).max(365).optional(),
   // 'now' bypasses the grace period and runs the deletion immediately.
   mode: z.enum(['queue', 'now']).optional(),
+});
+
+// GET /api/library/:id/plays - media server plays of an item, newest first
+//
+// From the cached watch history; for a show this is every episode play. Feeds
+// the watch events on the item's activity timeline.
+router.get('/:id/plays', (req: Request, res: Response) => {
+  try {
+    const id = parseInt(req.params['id'] as string, 10);
+    if (isNaN(id)) {
+      res.status(400).json({ success: false, error: 'Invalid ID parameter' });
+      return;
+    }
+    const item = mediaItemsRepo.getById(id);
+    if (!item) {
+      res.status(404).json({ success: false, error: 'Media item not found' });
+      return;
+    }
+    res.json({ success: true, data: itemPlays(item) });
+  } catch (error) {
+    logger.error('Failed to get plays for media item:', error);
+    res.status(500).json({ success: false, error: 'Failed to get plays' });
+  }
 });
 
 // GET /api/library/:id/sonarr - Sonarr season/episode breakdown for a show

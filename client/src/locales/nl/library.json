@@ -263,7 +263,24 @@
     "emptyTitle": "Nog geen activiteit geregistreerd voor dit item",
     "hideEpisodes": "",
     "showEpisodes_one": "",
-    "showEpisodes_other": ""
+    "showEpisodes_other": "",
+    "notFinished": "niet uitgekeken",
+    "playCount_one": "{{count}} keer afgespeeld",
+    "playCount_other": "{{count}} keer afgespeeld",
+    "noMatches": "Geen activiteit komt overeen met deze filters",
+    "clearFilters": "Filters wissen",
+    "filters": {
+      "search": "Zoek activiteit, personen of afleveringen",
+      "label": "Activiteit filteren",
+      "all": "Alles",
+      "watches": "Kijken",
+      "queue": "Wachtrij & verwijderingen",
+      "rules": "Regels",
+      "protection": "Bescherming",
+      "downloads": "Downloads",
+      "scans": "Scans",
+      "other": "Overig"
+    }
   },
   "toasts": {
     "addedToQueueMsg_one": "{{count}} item toegevoegd aan verwijderingswachtrij",

@@ -263,7 +263,24 @@
     "emptyTitle": "No activity recorded for this item yet",
     "hideEpisodes": "Hide episodes",
     "showEpisodes_one": "Show {{count}} episode",
-    "showEpisodes_other": "Show {{count}} episodes"
+    "showEpisodes_other": "Show {{count}} episodes",
+    "notFinished": "not finished",
+    "playCount_one": "{{count}} play",
+    "playCount_other": "{{count}} plays",
+    "noMatches": "No activity matches these filters",
+    "clearFilters": "Clear filters",
+    "filters": {
+      "search": "Search activity, people or episodes",
+      "label": "Filter activity",
+      "all": "All",
+      "watches": "Watching",
+      "queue": "Queue & deletions",
+      "rules": "Rules",
+      "protection": "Protection",
+      "downloads": "Downloads",
+      "scans": "Scans",
+      "other": "Other"
+    }
   },
   "toasts": {
     "addedToQueueMsg_one": "{{count}} item added to deletion queue",

@@ -24,6 +24,7 @@ import type {
   ScanCadenceRun,
   StorageSnapshot,
   SonarrSeriesDetailResponse,
+  ItemPlay,
   EpisodeDeletionRequest,
   EpisodeDeletionResult,
 } from '@/types';
@@ -112,6 +113,11 @@ export const libraryApi = {
   getItem: async (id: string): Promise<MediaItem> => {
     const { data } = await api.get<ApiResponse<MediaItem>>(`/library/${id}`);
     return data.data!;
+  },
+
+  getPlays: async (id: string): Promise<ItemPlay[]> => {
+    const { data } = await api.get<ApiResponse<ItemPlay[]>>(`/library/${id}/plays`);
+    return data.data ?? [];
   },
 
   getSonarrDetail: async (id: string): Promise<SonarrSeriesDetailResponse> => {

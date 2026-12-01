@@ -805,3 +805,13 @@ export interface ForecastResult {
   autoProcess: boolean;
   diskPressureActive: boolean;
 }
+
+/** One media server play of an item (GET /api/library/:id/plays). */
+export interface ItemPlay {
+  user: string;
+  stoppedAt: string;
+  watched: boolean;
+  title: string | null;
+  seasonNumber: number | null;
+  episodeNumber: number | null;
+}

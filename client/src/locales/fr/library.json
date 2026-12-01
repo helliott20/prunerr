@@ -284,7 +284,24 @@
     "hideEpisodes": "",
     "showEpisodes_one": "",
     "showEpisodes_many": "",
-    "showEpisodes_other": ""
+    "showEpisodes_other": "",
+    "notFinished": "non terminé",
+    "playCount_one": "{{count}} lecture",
+    "playCount_other": "{{count}} lectures",
+    "noMatches": "Aucune activité ne correspond à ces filtres",
+    "clearFilters": "Effacer les filtres",
+    "filters": {
+      "search": "Rechercher une activité, une personne ou un épisode",
+      "label": "Filtrer l’activité",
+      "all": "Tout",
+      "watches": "Visionnages",
+      "queue": "File et suppressions",
+      "rules": "Règles",
+      "protection": "Protection",
+      "downloads": "Téléchargements",
+      "scans": "Analyses",
+      "other": "Autre"
+    }
   },
   "toasts": {
     "addedToQueueMsg_one": "{{count}} élément ajouté à la file d'attente de suppression",
