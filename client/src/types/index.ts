@@ -158,6 +158,10 @@ export interface EpisodeRulePreview {
   episodesMatched: number;
   alreadyQueued: number;
   storageFreedGB: number;
+  /** Stopped early after looking up the first shows in Sonarr. */
+  truncated?: boolean;
+  /** No watch history has been collected, so nothing can match. */
+  noWatchHistory?: boolean;
   shows: Array<{
     id: number;
     title: string;

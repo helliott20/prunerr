@@ -208,6 +208,8 @@ export interface EpisodeDeletionOutcome {
   success: boolean;
   freedBytes: number;
   error?: string;
+  /** The rule that queued it, when one did. */
+  ruleId?: number | null;
 }
 
 /**
@@ -278,7 +280,7 @@ async function executeOne(row: EpisodeDeletion): Promise<EpisodeDeletionOutcome>
   }
 
   logger.info(`Episode deletion complete: "${label}" (action: ${action}, freed: ${freedBytes} bytes)`);
-  return { episodeId: row.episode_id, label, success: true, freedBytes };
+  return { episodeId: row.episode_id, label, success: true, freedBytes, ruleId: row.rule_id ?? null };
 }
 
 /**

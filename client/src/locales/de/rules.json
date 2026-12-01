@@ -109,7 +109,8 @@
     "and": "und",
     "blocked": {
       "nested": "Die einfache Einrichtung kann diese Regel nicht anzeigen: Sie enthält eine Bedingungsgruppe.",
-      "not": "Die einfache Einrichtung kann diese Regel nicht anzeigen: Sie verwendet „Keine“."
+      "not": "Die einfache Einrichtung kann diese Regel nicht anzeigen: Sie verwendet „Keine“.",
+      "episodes": "Die einfache Einrichtung kann diese Regel nicht anzeigen: Sie entfernt gesehene Episoden."
     },
     "cond": {
       "addedLongAgo": "wurden hinzugefügt vor mehr als",
@@ -337,6 +338,8 @@
     "episodeWord_one": "Folge",
     "episodeWord_other": "Folgen",
     "showSummaryShows_one": "{{count}} Serie",
-    "showSummaryShows_other": "{{count}} Serien"
+    "showSummaryShows_other": "{{count}} Serien",
+    "noWatchHistory": "Es wurde noch kein Wiedergabeverlauf gesammelt, daher kann keine Episode passen. Episodenregeln nutzen den Verlauf deines Medienservers oder von Tracearr; wähle eine Quelle in den Einstellungen und starte eine Synchronisierung.",
+    "truncated": "Es werden die ersten 100 geprüften Serien angezeigt. Beim Ausführen der Regel werden alle geprüft."
   }
 }

@@ -400,7 +400,15 @@ export function SmartRuleBuilder({
   // Whether the custom tree can be shown as an Easy Setup sentence. Only a
   // rule actually being built blocks the tab — an empty builder never does.
   const easyFromCustom = treeToSentence(root);
-  const easyBlocked = mode === 'custom' && root.children.length > 0 && !easyFromCustom.ok;
+  // Easy Setup has no episode settings, so an episode rule stays in the Custom Builder.
+  const easyBlockedByEpisodes = mode === 'custom' && episodeMode;
+  const easyBlocked =
+    easyBlockedByEpisodes || (mode === 'custom' && root.children.length > 0 && !easyFromCustom.ok);
+
+  const episodeEasyBlockerText = t(
+    'easy.blocked.episodes',
+    'Easy Setup can’t show this rule: it removes watched episodes.'
+  );
 
   const easyBlockerText = (blocker: EasySetupBlocker): string => {
     switch (blocker.kind) {
@@ -419,6 +427,7 @@ export function SmartRuleBuilder({
   const switchMode = (next: BuilderMode) => {
     if (next === mode) return;
     if (next === 'easy' && mode === 'custom') {
+      if (episodeMode) return;
       if (!easyFromCustom.ok && root.children.length > 0) return;
       if (easyFromCustom.ok && (root.children.length > 0 || easyConditions.length === 0)) {
         setEasyConditions(easyFromCustom.conditions);
@@ -616,7 +625,13 @@ export function SmartRuleBuilder({
               type="button"
               onClick={() => switchMode('easy')}
               disabled={easyBlocked}
-              title={!easyFromCustom.ok && mode === 'custom' ? easyBlockerText(easyFromCustom.blocker) : undefined}
+              title={
+                easyBlockedByEpisodes
+                  ? episodeEasyBlockerText
+                  : !easyFromCustom.ok && mode === 'custom'
+                    ? easyBlockerText(easyFromCustom.blocker)
+                    : undefined
+              }
               className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed ${
                 mode === 'easy'
                   ? 'bg-accent-500/20 text-surface-50 ring-1 ring-inset ring-accent-500/50'
@@ -639,8 +654,13 @@ export function SmartRuleBuilder({
               {t('tabs.custom', 'Custom Builder')}
             </button>
           </div>
-          {easyBlocked && !easyFromCustom.ok && (
-            <p className="text-xs text-surface-500 mb-6">{easyBlockerText(easyFromCustom.blocker)}</p>
+          {easyBlockedByEpisodes ? (
+            <p className="text-xs text-surface-500 mb-6">{episodeEasyBlockerText}</p>
+          ) : (
+            easyBlocked &&
+            !easyFromCustom.ok && (
+              <p className="text-xs text-surface-500 mb-6">{easyBlockerText(easyFromCustom.blocker)}</p>
+            )
           )}
 
           {/* Templates Mode */}

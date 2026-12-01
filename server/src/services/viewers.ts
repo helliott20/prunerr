@@ -38,9 +38,9 @@ function namesOnly(item: MediaItem): ViewerProgress[] {
 }
 
 /** A show's plays from the history cache: by its own key and by its title. */
-export function showPlays(item: MediaItem): WatchHistoryCacheEntry[] {
+export function showPlays(item: MediaItem, { byTitle = true }: { byTitle?: boolean } = {}): WatchHistoryCacheEntry[] {
   const plays = item.plex_id ? watchHistoryCache.getByRatingKey(item.plex_id) : [];
-  if (!item.title) return plays;
+  if (!item.title || !byTitle) return plays;
   const seen = new Set(plays.map((p) => p.session_id ?? `${p.username}|${p.stopped_at}`));
   for (const play of watchHistoryCache.getByShowTitle(item.title)) {
     const key = play.session_id ?? `${play.username}|${play.stopped_at}`;

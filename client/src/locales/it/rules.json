@@ -111,7 +111,8 @@
     "and": "e",
     "blocked": {
       "nested": "La configurazione facile non può mostrare questa regola: contiene un gruppo di condizioni.",
-      "not": "La configurazione facile non può mostrare questa regola: usa «Nessuna»."
+      "not": "La configurazione facile non può mostrare questa regola: usa «Nessuna».",
+      "episodes": "La configurazione semplice non può mostrare questa regola: rimuove episodi visti."
     },
     "cond": {
       "addedLongAgo": "sono stati aggiunti più di",
@@ -343,6 +344,8 @@
     "episodeWord_one": "episodio",
     "episodeWord_other": "episodi",
     "showSummaryShows_one": "{{count}} serie",
-    "showSummaryShows_other": "{{count}} serie"
+    "showSummaryShows_other": "{{count}} serie",
+    "noWatchHistory": "Non è stata ancora raccolta alcuna cronologia di visione, quindi nessun episodio può corrispondere. Le regole sugli episodi usano la cronologia del server multimediale o di Tracearr; scegline uno nelle Impostazioni ed esegui una sincronizzazione.",
+    "truncated": "Vengono mostrate le prime 100 serie controllate. Eseguendo la regola vengono controllate tutte."
   }
 }

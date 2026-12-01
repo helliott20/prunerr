@@ -69,6 +69,13 @@ const RESERVED_HEADERS = new Set([
   'transfer-encoding',
   'host',
   'connection',
+  'keep-alive',
+  'upgrade',
+  'expect',
+  'te',
+  'trailer',
+  'proxy-authorization',
+  'proxy-connection',
   'x-prunerr-event',
   'x-prunerr-signature',
 ]);
@@ -88,6 +95,12 @@ export function customHeaders(headers: unknown): Record<string, string> {
     if (!name || !HEADER_NAME.test(name)) continue;
     if (RESERVED_HEADERS.has(name.toLowerCase())) continue;
     if (/[\r\n\0]/.test(value)) continue;
+    // fetch rejects header values outside Latin-1, which would fail every send.
+    if (/[^\u0000-\u00ff]/.test(value)) continue;
+    // Names are case-insensitive: a later row replaces an earlier one however it is cased.
+    for (const existing of Object.keys(out)) {
+      if (existing.toLowerCase() === name.toLowerCase()) delete out[existing];
+    }
     out[name] = value;
   }
   return out;
