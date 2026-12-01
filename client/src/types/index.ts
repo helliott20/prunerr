@@ -637,6 +637,17 @@ export interface SonarrEpisodeSummary {
   file?: SonarrEpisodeFileSummary;
   download?: SonarrEpisodeDownload;
   queued?: SonarrEpisodeQueued;
+  /** Who played this episode on the media server, most recent first. */
+  watchedBy?: SonarrEpisodeViewer[];
+}
+
+/** One person's watching of one episode. */
+export interface SonarrEpisodeViewer {
+  user: string;
+  lastWatched: string;
+  /** True once any of their plays finished. */
+  watched: boolean;
+  plays: number;
 }
 
 export interface SonarrSeasonSummary {

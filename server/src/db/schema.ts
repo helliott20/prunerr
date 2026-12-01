@@ -515,6 +515,23 @@ const migrations: Migration[] = [
       ALTER TABLE episode_deletions ADD COLUMN arr_instance TEXT;
     `,
   },
+  {
+    version: 26,
+    name: 'add_watch_history_season_number',
+    up: `
+      -- Season/episode of a cached episode play, so plays can be matched to
+      -- Sonarr's episodes by number. NULL when the provider didn't say (older
+      -- rows); matching then falls back to the episode title.
+      ALTER TABLE watch_history_cache ADD COLUMN season_number INTEGER;
+    `,
+  },
+  {
+    version: 27,
+    name: 'add_watch_history_episode_number',
+    up: `
+      ALTER TABLE watch_history_cache ADD COLUMN episode_number INTEGER;
+    `,
+  },
 ];
 
 // Schema version tracking table

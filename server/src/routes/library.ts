@@ -31,7 +31,8 @@ import { openSseStream } from '../utils/sse';
 import { formatBytes } from '../utils/format';
 import { toThumbnailUrl } from '../utils/posterUrl';
 import { loadInProgressConfig, isProtectedInProgress, watchProgress } from '../rules/inProgress';
-import { viewersFor } from '../services/viewers';
+import { showPlays, viewersFor } from '../services/viewers';
+import { episodeKey, viewersByEpisode } from '../services/episodeWatches';
 
 const router = Router();
 
@@ -785,6 +786,19 @@ router.get('/:id/sonarr', async (req: Request, res: Response) => {
       ...(qualityProfileName ? { qualityProfileName } : {}),
       ...(tagLabels ? { tagLabels } : {}),
     });
+
+    // Who watched each episode, from the cached media server history.
+    try {
+      const viewers = viewersByEpisode(showPlays(item), episodes);
+      for (const season of detail.seasons) {
+        for (const episode of season.episodes) {
+          const watchedBy = viewers.get(episodeKey(episode.seasonNumber, episode.episodeNumber));
+          if (watchedBy) episode.watchedBy = watchedBy;
+        }
+      }
+    } catch (error) {
+      logger.warn('Could not attach episode watch history:', error);
+    }
 
     res.json({
       success: true,

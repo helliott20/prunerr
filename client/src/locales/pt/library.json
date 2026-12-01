@@ -191,7 +191,8 @@
       "downloading": "",
       "missing": "",
       "queued": "",
-      "upgradable": ""
+      "upgradable": "",
+      "watched": "Vistos"
     },
     "heading": "",
     "missingCount_one": "",
@@ -252,7 +253,13 @@
     "unmonitored": "",
     "unreachable": "",
     "updated": "",
-    "upgradable": ""
+    "upgradable": "",
+    "watchedBy": "Visto por",
+    "watchedByCount_one": "{{count}} pessoa",
+    "watchedByCount_other": "{{count}} pessoas",
+    "partlyWatched": "começado {{when}}",
+    "playCount_one": "×{{count}}",
+    "playCount_other": "×{{count}}"
   },
   "status": {
     "active": "Ativo",

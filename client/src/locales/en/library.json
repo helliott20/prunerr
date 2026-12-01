@@ -178,7 +178,8 @@
       "downloading": "Downloading",
       "missing": "Missing",
       "queued": "Queued",
-      "upgradable": "Upgradable"
+      "upgradable": "Upgradable",
+      "watched": "Watched"
     },
     "heading": "Sonarr",
     "missingCount_one": "{{count}} missing",
@@ -232,7 +233,13 @@
     "unmonitored": "Unmonitored",
     "unreachable": "Could not reach Sonarr. Check the connection in Settings.",
     "updated": "updated {{when}}",
-    "upgradable": "Upgradable"
+    "upgradable": "Upgradable",
+    "watchedBy": "Watched by",
+    "watchedByCount_one": "{{count}} person",
+    "watchedByCount_other": "{{count}} people",
+    "partlyWatched": "started {{when}}",
+    "playCount_one": "×{{count}}",
+    "playCount_other": "×{{count}}"
   },
   "status": {
     "active": "Active",

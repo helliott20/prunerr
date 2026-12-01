@@ -178,7 +178,8 @@
       "downloading": "",
       "missing": "",
       "queued": "",
-      "upgradable": ""
+      "upgradable": "",
+      "watched": "Bekeken"
     },
     "heading": "",
     "missingCount_one": "",
@@ -232,7 +233,13 @@
     "unmonitored": "",
     "unreachable": "",
     "updated": "",
-    "upgradable": ""
+    "upgradable": "",
+    "watchedBy": "Bekeken door",
+    "watchedByCount_one": "{{count}} persoon",
+    "watchedByCount_other": "{{count}} personen",
+    "partlyWatched": "begonnen {{when}}",
+    "playCount_one": "×{{count}}",
+    "playCount_other": "×{{count}}"
   },
   "status": {
     "active": "Actief",
