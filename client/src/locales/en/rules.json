@@ -345,6 +345,12 @@
     "templateDescription": "Remove episodes once they have been watched, and keep the rest of the show. Works while people are still part-way through.",
     "easyHint": "Want to keep shows and only clear out the episodes people have watched?",
     "easyHintAction": "Set up an episode rule",
-    "wholeItem": "Whole movies and shows"
+    "wholeItem": "Whole movies and shows",
+    "removePerson": "Remove {{name}}",
+    "owner": "Owner",
+    "pickPeople": "Choose people…",
+    "addPerson": "Add another person…",
+    "searchPeople": "Search people",
+    "noMorePeople": "Everyone is already picked"
   }
 }

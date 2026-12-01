@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { AlertCircle, Clock, Eye, Film, Plus, Shield, Tv } from 'lucide-react';
+import { AlertCircle, ChevronDown, Clock, Eye, Film, Plus, Shield, Tv, X } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { Collapse } from '@/components/common/Collapse';
+import { Dropdown } from '@/components/common/dropdown';
 import { Card } from '@/components/common/Card';
 import { Input } from '@/components/common/Input';
 import { SegmentedControl } from '@/components/Settings/components/SegmentedControl';
@@ -45,9 +48,7 @@ export function EpisodeOptionsEditor({
     if (name && !selected.has(name.toLowerCase())) onChange({ ...value, users: [...value.users, name] });
     setNewName('');
   };
-  // Names picked earlier that aren't (or are no longer) known users still show.
-  const known = new Set(users.map((u) => u.username.toLowerCase()));
-  const chips = [...users.map((u) => u.username), ...value.users.filter((u) => !known.has(u.toLowerCase()))];
+  const reduce = useReducedMotion();
 
   return (
     <div className="space-y-5 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4">
@@ -64,32 +65,58 @@ export function EpisodeOptionsEditor({
           onChange={(watchedBy) => onChange({ ...value, watchedBy })}
           ariaLabel={t('episodes.watchedByLabel', 'Watched by')}
         />
-        {value.watchedBy === 'all' && (
-          <div className="mt-3">
+        <Collapse open={value.watchedBy === 'all'}>
+          <div className="pt-3 pb-1">
             <p className="text-xs text-surface-500 mb-2">
               {t('episodes.everyoneHint', 'An episode waits until every person picked here has finished it.')}
             </p>
-            <div className="flex flex-wrap gap-2" role="group" aria-label={t('episodes.people', 'People')}>
-              {chips.map((name) => {
-                const on = selected.has(name.toLowerCase());
-                return (
-                  <button
-                    key={name}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => toggleUser(name)}
-                    className={cn(
-                      'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs border transition-colors',
-                      on
-                        ? 'bg-emerald-500/20 text-emerald-text border-emerald-500/30'
-                        : 'bg-surface-800/60 text-surface-400 border-surface-700 hover:text-surface-200'
-                    )}
+            {value.users.length > 0 && (
+              <ul className="flex flex-wrap gap-2 mb-2" aria-label={t('episodes.people', 'People')}>
+                {value.users.map((name) => (
+                  <motion.li
+                    key={name.toLowerCase()}
+                    layout={!reduce}
+                    initial={reduce ? false : { opacity: 0, scale: 0.85 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.15 }}
+                    className="inline-flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-full text-xs border bg-emerald-500/20 text-emerald-text border-emerald-500/30"
                   >
                     {name}
-                  </button>
-                );
-              })}
-              <span className="inline-flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => toggleUser(name)}
+                      aria-label={t('episodes.removePerson', 'Remove {{name}}', { name })}
+                      className="p-0.5 rounded-full hover:bg-emerald-500/20"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </motion.li>
+                ))}
+              </ul>
+            )}
+            {users.length > 0 ? (
+              // Searchable, so it stays usable with hundreds of people.
+              <Dropdown<string>
+                value={null}
+                options={users
+                  .filter((u) => !selected.has(u.username.toLowerCase()))
+                  .map((u) => ({ value: u.username, label: u.username, badge: u.isOwner ? t('episodes.owner', 'Owner') : undefined }))}
+                onChange={(name) => toggleUser(name)}
+                placeholder={
+                  value.users.length === 0
+                    ? t('episodes.pickPeople', 'Choose people…')
+                    : t('episodes.addPerson', 'Add another person…')
+                }
+                searchable
+                searchPlaceholder={t('episodes.searchPeople', 'Search people')}
+                emptyText={t('episodes.noMorePeople', 'Everyone is already picked')}
+                ariaLabel={t('episodes.people', 'People')}
+                error={value.users.length === 0 ? t('episodes.pickSomeone', 'Pick at least one person.') : undefined}
+                className="w-full sm:w-72"
+              />
+            ) : (
+              // No synced users to choose from: type names instead.
+              <div className="flex items-center gap-1">
                 <input
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
@@ -101,25 +128,25 @@ export function EpisodeOptionsEditor({
                   }}
                   placeholder={t('episodes.addName', 'Add a name')}
                   aria-label={t('episodes.addName', 'Add a name')}
-                  className="w-28 px-2 py-1 rounded-full text-xs bg-surface-800 border border-surface-700 text-surface-200 placeholder:text-surface-500 focus:outline-none focus:ring-1 focus:ring-accent-500"
+                  className="w-40 px-3 py-1.5 rounded-lg text-sm bg-surface-800 border border-surface-700 text-surface-200 placeholder:text-surface-500 focus:outline-none focus:ring-1 focus:ring-accent-500"
                 />
                 <button
                   type="button"
                   onClick={addName}
                   aria-label={t('episodes.addName', 'Add a name')}
-                  className="p-1 rounded-full text-surface-400 hover:text-surface-100"
+                  className="p-1.5 rounded-lg text-surface-400 hover:text-surface-100"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus className="w-4 h-4" />
                 </button>
-              </span>
-            </div>
-            {value.users.length === 0 && (
+              </div>
+            )}
+            {users.length === 0 && value.users.length === 0 && (
               <p className="text-xs text-ruby-text mt-2">
                 {t('episodes.pickSomeone', 'Pick at least one person.')}
               </p>
             )}
           </div>
-        )}
+        </Collapse>
       </div>
 
       <div>
@@ -188,6 +215,7 @@ export function EpisodePreview({
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [openShow, setOpenShow] = useState<number | null>(null);
+  const reduce = useReducedMotion();
   const generation = useRef(0);
   const valid = episodeOptionsValid(options);
   const key = JSON.stringify([stripUiIds(root), libraryKeys, options, deletionAction]);
@@ -323,12 +351,26 @@ export function EpisodePreview({
                           {formatBytes(show.size)}
                         </p>
                       </div>
+                      <ChevronDown
+                        aria-hidden
+                        className={cn(
+                          'w-4 h-4 text-surface-500 flex-shrink-0 transition-transform duration-200',
+                          open && 'rotate-180'
+                        )}
+                      />
                     </button>
-                    {open && (
+                    <Collapse open={open}>
                       <div className="px-2 pb-2">
                         <ul className="space-y-1">
-                          {show.episodes.map((ep) => (
-                            <li key={ep.code} className="flex items-baseline gap-2 text-xs text-surface-400">
+                          {show.episodes.map((ep, i) => (
+                            <motion.li
+                              key={ep.code}
+                              initial={reduce ? false : { opacity: 0, x: -8 }}
+                              animate={{ opacity: 1, x: 0 }}
+                              // A short stagger, capped so long lists don't trickle in.
+                              transition={{ duration: 0.18, delay: Math.min(i, 8) * 0.025 }}
+                              className="flex items-baseline gap-2 text-xs text-surface-400"
+                            >
                               <span className="text-2xs text-surface-500 tabular-nums w-12 flex-shrink-0">{ep.code}</span>
                               <span className="text-surface-300 truncate flex-1">{ep.title}</span>
                               {ep.alreadyQueued ? (
@@ -340,7 +382,7 @@ export function EpisodePreview({
                                   </span>
                                 )
                               )}
-                            </li>
+                            </motion.li>
                           ))}
                         </ul>
                         <Link
@@ -353,7 +395,7 @@ export function EpisodePreview({
                           {t('preview.openItem', 'Open in a new tab')}
                         </Link>
                       </div>
-                    )}
+                    </Collapse>
                   </div>
                 );
               })}
