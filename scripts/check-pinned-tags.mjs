@@ -29,12 +29,23 @@ const PINS = [
     file: 'packaging/truenas/docker-compose.yml',
     patterns: [{ label: 'image', re: /image:\s*helliott20\/prunerr:([^\s"']+)/ }],
   },
+  {
+    // HexOS pins the tag and its digest ("1.10.0@sha256:…"); the digest is checked below.
+    file: 'packaging/hexos/prunerr.json',
+    patterns: [
+      { label: 'app_values.image.tag', re: /"tag":\s*"([^"@]+)@sha256:[0-9a-f]{64}"/ },
+      { label: 'metadata.version', re: /"metadata":\s*\{[\s\S]*?"version":\s*"([^"]+)"/ },
+    ],
+    digest: /"tag":\s*"[^"@]+@(sha256:[0-9a-f]{64})"/,
+  },
 ];
 
 const found = [];
 let failed = false;
 
-for (const { file, patterns } of PINS) {
+const digests = [];
+
+for (const { file, patterns, digest } of PINS) {
   let text;
   try {
     text = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
@@ -51,6 +62,14 @@ for (const { file, patterns } of PINS) {
       continue;
     }
     found.push({ file, label, tag: m[1] });
+  }
+  if (digest) {
+    const m = text.match(digest);
+    if (m) digests.push({ file, digest: m[1] });
+    else {
+      console.error(`✗ ${file}: no digest pin found (pattern changed?)`);
+      failed = true;
+    }
   }
 }
 
@@ -85,6 +104,18 @@ if (!offline && !failed) {
       const res = await fetch(url);
       if (res.ok) {
         console.log(`✓ ${REPO}:${tag} exists on Docker Hub`);
+        // A digest pin that drifted from the tag would install a different image than it names.
+        const published = (await res.json()).digest;
+        for (const d of digests) {
+          if (!published) {
+            console.warn(`? Docker Hub gave no digest for ${tag} — skipping the check for ${d.file}`);
+          } else if (d.digest !== published) {
+            console.error(`✗ ${d.file} pins ${d.digest}, but ${REPO}:${tag} is ${published}`);
+            failed = true;
+          } else {
+            console.log(`✓ ${d.file} digest matches ${REPO}:${tag}`);
+          }
+        }
       } else if (res.status === 404) {
         console.error(`✗ ${REPO}:${tag} does NOT exist on Docker Hub (HTTP 404)`);
         console.error('  Installs from these manifests would fail at the pull.');

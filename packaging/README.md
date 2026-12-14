@@ -12,6 +12,7 @@ lever, not the README.
 | Unraid Community Applications | Live | Keep [`my-prunerr.xml`](../my-prunerr.xml) in sync |
 | [CasaOS App Store](casaos/) | Submitted | Bump manifest + follow-up PR on each release |
 | [TrueNAS](truenas/) | Install-via-YAML ready | Post the YAML to the forums; catalog PR later |
+| [HexOS](hexos/) | Install script + links ready | Test on a HexOS box, then PR to `eshtek/hexos-app-catalog` |
 | [Portainer](portainer/) | Template ready | Add as a source in the Lissy93 aggregator |
 | [awesome-selfhosted](awesome-selfhosted/) | Entry ready | Fork, add `software/prunerr.yml`, PR |
 
@@ -25,6 +26,8 @@ Versioned manifests drift silently, so on every release:
 - `packaging/casaos/Prunerr/docker-compose.yml` — `image:`, `x-casaos.version`,
   `x-casaos.updateAt` (see the root `CLAUDE.md`)
 - `packaging/truenas/docker-compose.yml` — `image:`
+- `packaging/hexos/prunerr.json` — `app_values.image.tag` (tag and digest),
+  `metadata.version`, and a `script.version` bump (see [`hexos/`](hexos/))
 - `packaging/portainer/prunerr-template.json` — nothing, it tracks `:latest`
 - `my-prunerr.xml` — nothing, it tracks `:latest`
 

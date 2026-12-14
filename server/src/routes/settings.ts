@@ -39,6 +39,7 @@ import { getScheduler } from '../scheduler';
 import { getNotificationService } from '../notifications';
 import { getFixedT } from '../i18n';
 import { createBackup, restoreFromFile, validateBackupFile } from '../services/backup';
+import { isServiceConnectionKey } from '../services/serviceSettingKeys';
 import { clearAnnouncementsCache } from '../services/announcements';
 import {
   getTelemetryState,
@@ -862,10 +863,7 @@ router.put('/', async (req: Request, res: Response) => {
     logger.info(`Saved ${savedSettings.length} settings`);
 
     // Refresh service instances if service settings were updated
-    const hasServiceSettings = savedSettings.some(s =>
-      s.key.match(/^(plex|tautulli|tracearr|sonarr|radarr|overseerr)_(url|apiKey|token|api_key)$/) ||
-      s.key.match(/^(sonarr|radarr)_(name|instances)$/)
-    );
+    const hasServiceSettings = savedSettings.some((s) => isServiceConnectionKey(s.key));
     if (hasServiceSettings) {
       reconcileArrInstanceLinks(arrBefore);
       refreshServices();
