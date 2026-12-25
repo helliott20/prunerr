@@ -19,6 +19,7 @@
     "confirmTitle": "API-sleutel opnieuw genereren?",
     "copyToClipboard": "Kopiëren naar klembord",
     "description": "Vereist voor externe API-toegang (scripts, nzb360, enz.). De webinterface heeft het niet nodig.",
+    "fromEnvHint": "Ingesteld via de variabele PRUNERR_API_KEY. Wijzig die daar om een andere sleutel te gebruiken.",
     "hideKey": "Sleutel verbergen",
     "regenerate": "Opnieuw genereren",
     "regenerateHint": "Het opnieuw genereren van de sleutel maakt de huidige meteen ongeldig.",
