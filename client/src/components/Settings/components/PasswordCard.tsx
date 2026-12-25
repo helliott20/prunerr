@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/common/Button';
 import { useToast } from '@/components/common/Toast';
+import { PasswordForm } from '@/components/Auth/PasswordForm';
 import { PasswordInput } from '@/components/Auth/PasswordInput';
 import { authErrorMessage } from '@/components/Auth/authErrors';
 import { AUTH_STATUS_KEY, MIN_PASSWORD_LENGTH, authApi, type SignedInStatus } from '@/services/auth';
@@ -92,8 +93,7 @@ export function PasswordCard() {
             {t('settings.fromEnv', 'The password is set by PRUNERR_PASSWORD on the container. Change it there.')}
           </p>
         ) : (
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <input type="text" name="username" autoComplete="username" value="prunerr" readOnly hidden />
+          <PasswordForm id="change-password" onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="grid gap-4 sm:grid-cols-2">
               {passwordSet && (
                 <PasswordInput
@@ -122,7 +122,7 @@ export function PasswordCard() {
             <Button type="submit" size="sm" isLoading={busy} className="min-h-[44px] w-full sm:w-auto sm:self-start">
               {passwordSet ? t('settings.change', 'Change password') : t('setup.submit', 'Create password')}
             </Button>
-          </form>
+          </PasswordForm>
         )}
       </div>
 
