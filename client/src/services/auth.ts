@@ -1,7 +1,22 @@
+/** What would let this connection in without the password. */
+export interface ConnectionTrust {
+  networks: string[];
+  kinds: Array<'tailscale' | 'network' | 'hidden' | 'name'>;
+}
+
+export interface SetupState {
+  allowed: boolean;
+  trust: ConnectionTrust | null;
+  /** Restarting Prunerr would allow it. */
+  restartHelps: boolean;
+}
+
 export interface AuthStatus {
   authDisabled: boolean;
   setupRequired: boolean;
   authenticated: boolean;
+  /** Only sent when `setupRequired`. */
+  setup?: SetupState;
   /** The rest is only sent to someone who is already in. */
   passwordSet?: boolean;
   passwordFromEnv?: boolean;
@@ -9,6 +24,9 @@ export interface AuthStatus {
   localAccess?: boolean;
   access?: { mode: 'local' | 'always'; networks: string[] };
   defaultNetworks?: string[];
+  tailscaleNetworks?: string[];
+  /** What to add for this connection to skip the password, if it can. */
+  trust?: ConnectionTrust | null;
   /** Which parts of `access` the container's environment decides. */
   accessFromEnv?: { mode: boolean; networks: boolean };
   /** Nobody has chosen who needs the password yet. */
@@ -20,7 +38,7 @@ export interface AuthStatus {
   clientAddress?: string;
 }
 
-export type SignedInStatus = Required<AuthStatus>;
+export type SignedInStatus = Required<Omit<AuthStatus, 'setup'>>;
 
 /** Carries the server's error code, so the UI can show a translated message. */
 export class AuthError extends Error {
@@ -53,7 +71,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
 export const authApi = {
   status: () => request<AuthStatus>('GET', 'status'),
-  setup: (password: string, code?: string) => request<void>('POST', 'setup', { password, code }),
+  setup: (password: string) => request<void>('POST', 'setup', { password }),
+  trustConnection: () => request<void>('POST', 'setup', { trustConnection: true }),
   login: (password: string) => request<void>('POST', 'login', { password }),
   logout: () => request<void>('POST', 'logout'),
   changePassword: (currentPassword: string, newPassword: string) =>

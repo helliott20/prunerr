@@ -32,7 +32,7 @@ services:
       # open; set here, it wins and is locked in Settings.
       # - PRUNERR_ASK_PASSWORD=outside
       # Networks that count as yours. Defaults to all private ranges.
-      # - PRUNERR_LOCAL_NETWORKS=192.168.1.0/24
+      # - PRUNERR_LOCAL_NETWORKS=192.168.1.0/24  # or private,tailscale
       # Only behind a reverse proxy that handles login: turns sign-in off.
       # - AUTH_DISABLED=true
 

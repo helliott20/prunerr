@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/common/Button';
-import { Input } from '@/components/common/Input';
 import { MIN_PASSWORD_LENGTH, authApi, type AuthStatus } from '@/services/auth';
 import { AuthCard } from './AuthCard';
+import { ChoiceCard } from './ChoiceCard';
 import { PasswordInput } from './PasswordInput';
+import { TrustHint } from './TrustHint';
 import { authErrorMessage } from './authErrors';
 
 interface AuthScreenProps {
@@ -16,28 +17,37 @@ interface AuthScreenProps {
 export function AuthScreen({ status, onSignedIn }: AuthScreenProps) {
   const { t } = useTranslation('auth');
   const setup = status.setupRequired;
+  // Offered over Tailscale and the like, where Prunerr can't tell on its own.
+  const trust = setup && status.setup?.trust?.networks.length ? status.setup.trust : null;
+  // A hidden address can be anyone's, so that one is never picked in advance.
+  const [trusting, setTrusting] = useState(trust !== null && !trust.kinds.includes('hidden'));
 
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
-  const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const select = (next: boolean) => {
+    setTrusting(next);
+    setError(null);
+  };
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (busy) return;
-    if (setup && password.length < MIN_PASSWORD_LENGTH) {
+    if (setup && !trusting && password.length < MIN_PASSWORD_LENGTH) {
       setError(t('errors.tooShort', 'Use at least {{min}} characters.', { min: MIN_PASSWORD_LENGTH }));
       return;
     }
-    if (setup && password !== confirm) {
+    if (setup && !trusting && password !== confirm) {
       setError(t('errors.mismatch', 'The passwords do not match.'));
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      if (setup) await authApi.setup(password, code);
+      if (trusting) await authApi.trustConnection();
+      else if (setup) await authApi.setup(password);
       else await authApi.login(password);
       await onSignedIn();
     } catch (err) {
@@ -48,13 +58,23 @@ export function AuthScreen({ status, onSignedIn }: AuthScreenProps) {
   };
 
   return (
-    <AuthCard title={setup ? t('setup.title', 'Create a password') : t('login.title', 'Sign in')}>
+    <AuthCard
+      title={
+        trust
+          ? t('choice.title', 'Who needs a password?')
+          : setup
+            ? t('setup.title', 'Create a password')
+            : t('login.title', 'Sign in')
+      }
+    >
       {setup && (
         <p className="mb-5 text-sm leading-relaxed text-surface-300">
-          {t(
-            'setup.body',
-            'Prunerr needs a password before you can use it from here. Your library, rules and settings are unchanged.'
-          )}
+          {trust
+            ? t('setup.trustBody', 'Prunerr can delete media, so it asks people outside your network to sign in. Is this connection yours?')
+            : t(
+                'setup.body',
+                'Prunerr needs a password before you can use it from here. Your library, rules and settings are unchanged.'
+              )}
         </p>
       )}
 
@@ -62,37 +82,42 @@ export function AuthScreen({ status, onSignedIn }: AuthScreenProps) {
         {/* Gives password managers something to file the password under. */}
         <input type="text" name="username" autoComplete="username" value="prunerr" readOnly hidden />
 
-        {setup && (
-          <div className="space-y-2">
-            <Input
-              id="setup-code"
-              label={t('setup.code', 'Setup code')}
-              value={code}
-              onChange={(event) => setCode(event.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-              autoFocus
-              required
-              className="min-h-[44px] font-mono"
+        {trust && (
+          <fieldset className="space-y-3">
+            <legend className="sr-only">{t('choice.title', 'Who needs a password?')}</legend>
+            <ChoiceCard
+              name="setup"
+              value="trust"
+              checked={trusting}
+              onSelect={() => select(true)}
+              label={t('setup.trust', 'Don’t ask for one here')}
+              hint={<TrustHint trust={trust} />}
             />
-            <p className="text-xs leading-relaxed text-surface-400">
-              {t('setup.codeHint', 'Printed in the Prunerr container log when it starts.')}
-            </p>
-          </div>
+            <ChoiceCard
+              name="setup"
+              value="password"
+              checked={!trusting}
+              onSelect={() => select(false)}
+              label={t('setup.submit', 'Create password')}
+              hint={t('setup.passwordHint', 'You sign in from here with it.')}
+            />
+          </fieldset>
         )}
 
-        <PasswordInput
-          id="password"
-          name="password"
-          label={t('password', 'Password')}
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          autoComplete={setup ? 'new-password' : 'current-password'}
-          autoFocus={!setup}
-          required
-        />
+        {!trusting && (
+          <PasswordInput
+            id="password"
+            name="password"
+            label={t('password', 'Password')}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            autoComplete={setup ? 'new-password' : 'current-password'}
+            autoFocus={!setup}
+            required
+          />
+        )}
 
-        {setup && (
+        {setup && !trusting && (
           <PasswordInput
             id="confirm-password"
             label={t('confirmPassword', 'Repeat password')}
@@ -110,7 +135,11 @@ export function AuthScreen({ status, onSignedIn }: AuthScreenProps) {
         )}
 
         <Button type="submit" isLoading={busy} className="min-h-[44px] w-full">
-          {setup ? t('setup.submit', 'Create password') : t('login.submit', 'Sign in')}
+          {trusting
+            ? t('choice.submit', 'Continue')
+            : setup
+              ? t('setup.submit', 'Create password')
+              : t('login.submit', 'Sign in')}
         </Button>
       </form>
 

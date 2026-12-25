@@ -51,7 +51,7 @@ All service connections are configured through the web UI — no config files ne
 
     <Config Name="Ask for the password" Target="PRUNERR_ASK_PASSWORD" Default="" Description="Optional. outside asks only people outside your network, everywhere asks every browser. Prunerr asks you the first time you open it, so only set this to manage it here instead. It is then locked in Settings." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
 
-    <Config Name="Local networks" Target="PRUNERR_LOCAL_NETWORKS" Default="" Description="Optional. Networks that don't need the password, separated by commas, e.g. 192.168.1.0/24. Leave empty to manage them in Settings, where the default is all private networks." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+    <Config Name="Local networks" Target="PRUNERR_LOCAL_NETWORKS" Default="" Description="Optional. Networks that don't need the password, separated by commas, e.g. 192.168.1.0/24. Use private,tailscale for your own network plus Tailscale or Headscale. Leave empty to manage them in Settings, where the default is all private networks." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
 
     <Config Name="Turn off sign-in" Target="AUTH_DISABLED" Default="" Description="Set to true only if a reverse proxy in front of Prunerr already handles login. Anyone who can reach the port directly then has full control of Prunerr. Leave empty to keep sign-in on." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
 

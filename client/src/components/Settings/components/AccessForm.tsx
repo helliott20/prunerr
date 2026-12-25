@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/common/Button';
 import { useToast } from '@/components/common/Toast';
+import { TrustHint } from '@/components/Auth/TrustHint';
 import { authErrorMessage } from '@/components/Auth/authErrors';
 import { AUTH_STATUS_KEY, authApi, type SignedInStatus } from '@/services/auth';
 import { SegmentedControl } from './SegmentedControl';
@@ -23,6 +24,8 @@ export function AccessForm({ status }: { status: SignedInStatus }) {
   const [busy, setBusy] = useState(false);
   const changed = toText(toList(text)) !== toText(networks);
   const isDefault = toText(toList(text)) === toText(status.defaultNetworks);
+
+  const hasTailscale = status.tailscaleNetworks.every((network) => toList(text).includes(network));
 
   const save = async (next: SignedInStatus['access']) => {
     if (busy) return;
@@ -79,7 +82,7 @@ export function AccessForm({ status }: { status: SignedInStatus }) {
       {mode === 'local' && (
         <div className="flex flex-col gap-2">
           <label htmlFor="local-networks" className="block text-sm font-medium text-surface-200">
-            {t('access.networks', 'Networks that don’t need it')}
+            {t('access.networks', 'Networks and names that don’t need it')}
           </label>
           <textarea
             id="local-networks"
@@ -98,7 +101,7 @@ export function AccessForm({ status }: { status: SignedInStatus }) {
                 {t('access.fromEnv', 'Set by {{name}} on the container. Change it there.', { name: 'PRUNERR_LOCAL_NETWORKS' })}{' '}
               </>
             )}
-            {status.localAccess
+            {status.localAccess || status.trust
               ? t('access.connectedLocal', 'This browser connects from {{address}}.', { address: status.clientAddress })
               : t(
                   'access.connectedOther',
@@ -113,17 +116,51 @@ export function AccessForm({ status }: { status: SignedInStatus }) {
         </div>
       )}
 
+      {mode === 'local' && status.trust && !changed && (
+        <div className="flex flex-col items-start gap-3 rounded-xl border border-accent-500/30 bg-accent-500/10 p-4">
+          <p className="text-[12.5px] leading-relaxed text-surface-200">
+            <span className="mb-1 block text-[13.5px] font-medium text-surface-50">
+              {t('trust.title', 'This connection still needs the password')}
+            </span>
+            <TrustHint trust={status.trust} />
+          </p>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            isLoading={busy}
+            className="min-h-[44px] w-full sm:w-auto"
+            onClick={() => void save({ mode, networks: [...networks, ...(status.trust?.networks ?? [])] })}
+          >
+            {t('trust.allow', 'Stop asking here')}
+          </Button>
+        </div>
+      )}
+
       {error && (
         <p role="alert" className="text-sm text-ruby-text">
           {error}
         </p>
       )}
 
-      {mode === 'local' && !fromEnv.networks && (changed || !isDefault) && (
+      {mode === 'local' && !fromEnv.networks && (
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Button type="submit" size="sm" disabled={!changed} isLoading={busy} className="min-h-[44px] w-full sm:w-auto">
-            {t('access.save', 'Save networks')}
-          </Button>
+          {(changed || !isDefault) && (
+            <Button type="submit" size="sm" disabled={!changed} isLoading={busy} className="min-h-[44px] w-full sm:w-auto">
+              {t('access.save', 'Save networks')}
+            </Button>
+          )}
+          {!hasTailscale && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-[44px] w-full sm:w-auto"
+              onClick={() => setText(toText([...toList(text), ...status.tailscaleNetworks]))}
+            >
+              {t('access.addTailscale', 'Add Tailscale / Headscale')}
+            </Button>
+          )}
           {!isDefault && (
             <Button
               type="button"
