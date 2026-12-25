@@ -30,6 +30,7 @@ import type {
   EpisodeDeletionRequest,
   EpisodeDeletionResult,
 } from '@/types';
+import { SIGNED_OUT_EVENT } from '@/services/auth';
 import { normalizeActivityEntry } from '@/lib/activityFormatter';
 
 // Create axios instance
@@ -52,6 +53,8 @@ interface ApiErrorResponse {
 api.interceptors.response.use(
   (response) => response,
   (error: AxiosError<ApiErrorResponse>) => {
+    if (error.response?.status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+
     const errorData = error.response?.data;
     const message = errorData?.error || error.message || 'An error occurred';
     const details = errorData?.details;

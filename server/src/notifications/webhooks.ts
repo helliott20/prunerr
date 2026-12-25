@@ -110,6 +110,14 @@ function sign(secret: string, body: string): string {
   return `sha256=${crypto.createHmac('sha256', secret).update(body).digest('hex')}`;
 }
 
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return 'an invalid URL';
+  }
+}
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -195,7 +203,8 @@ export async function sendWebhook(
     }
   }
 
-  logger.warn(`Webhook to ${target.name || target.url} failed after ${attempts} attempt(s): ${lastError}`);
+  // Webhook URLs often carry a secret in the path, so only the host is logged.
+  logger.warn(`Webhook to ${target.name || hostOf(target.url)} failed after ${attempts} attempt(s): ${lastError}`);
   return { success: false, status: lastStatus, error: lastError };
 }
 

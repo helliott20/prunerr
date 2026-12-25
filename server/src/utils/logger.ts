@@ -3,6 +3,38 @@ import path from 'path';
 
 const { combine, timestamp, printf, colorize, errors } = winston.format;
 
+/** What an HTTP client error drags along: the request, with its API key headers. */
+const REQUEST_DETAILS = new Set(['config', 'request', 'response']);
+
+/**
+ * Turn log metadata into text that can't throw or carry a credential. A failed
+ * axios call logged as-is does both: it holds the API key it was sent with, and
+ * its open sockets refer back to themselves, which JSON.stringify rejects.
+ */
+export function formatMeta(meta: Record<string, unknown>): string {
+  const seen = new WeakSet<object>();
+  const clean = Object.fromEntries(Object.entries(meta).filter(([key]) => !REQUEST_DETAILS.has(key)));
+  try {
+    const text = JSON.stringify(clean, function (this: Record<string, unknown>, key, value: unknown) {
+      // The original, not `value`: an axios error's toJSON() has already run by
+      // now, and it includes the request headers.
+      const original = this[key];
+      if (original instanceof Error) {
+        const { name, message, code } = original as Error & { code?: string };
+        return { name, message, code };
+      }
+      if (typeof value === 'object' && value !== null) {
+        if (seen.has(value)) return '[repeated]';
+        seen.add(value);
+      }
+      return value;
+    });
+    return text === '{}' ? '' : text;
+  } catch {
+    return '[details could not be logged]';
+  }
+}
+
 // Custom log format
 const logFormat = printf(({ level, message, timestamp, stack, ...meta }) => {
   let log = `${timestamp} [${level}]: ${message}`;
@@ -13,10 +45,8 @@ const logFormat = printf(({ level, message, timestamp, stack, ...meta }) => {
   }
 
   // Add metadata if present
-  const metaKeys = Object.keys(meta);
-  if (metaKeys.length > 0) {
-    log += ` ${JSON.stringify(meta)}`;
-  }
+  const details = formatMeta(meta);
+  if (details) log += ` ${details}`;
 
   return log;
 });

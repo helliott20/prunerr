@@ -8,7 +8,7 @@
 
 services:
   prunerr:
-    image: helliott20/prunerr:1.8.3
+    image: helliott20/prunerr:1.10.0
     container_name: prunerr
     restart: unless-stopped
     ports:
@@ -27,6 +27,9 @@ services:
       PGID: "568"
       # EDIT ME: your timezone, used for scan schedules and logs.
       TZ: Etc/UTC
+      # Optional. Who needs the password: outside (your network) or everywhere.
+      # Prunerr asks on first open; set here, it is locked in Settings.
+      # PRUNERR_ASK_PASSWORD: outside
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/health"]
       interval: 30s

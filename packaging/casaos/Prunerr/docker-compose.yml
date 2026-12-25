@@ -2,7 +2,7 @@ name: prunerr
 
 services:
   prunerr:
-    image: helliott20/prunerr:1.8.3
+    image: helliott20/prunerr:1.10.0
     container_name: prunerr
     restart: unless-stopped
     network_mode: bridge
@@ -82,12 +82,14 @@ x-casaos:
     custom: |
       After install, open the Web UI and pick your media server — Plex, Jellyfin
       or Emby — then connect Sonarr and Radarr under Settings. No environment
-      variables are required; everything is configured in the app.
+      variables are required; everything is configured in the app. The first time
+      you open it, choose whether your own network needs a password. People
+      outside it always do.
   index: /
   port_map: "3000"
   scheme: http
-  version: "1.8.3"
-  updateAt: "2026-10-18"
+  version: "1.10.0"
+  updateAt: "2026-12-01"
   website: https://github.com/helliott20/prunerr
   repo: https://github.com/helliott20/prunerr
   support: https://forums.unraid.net/topic/196929-support-prunerr-media-library-cleanup-tool/

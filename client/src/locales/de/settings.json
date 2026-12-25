@@ -305,6 +305,7 @@
       "mediaServer": "Medienserver",
       "notificationLanguage": "Benachrichtigungssprache",
       "overseerr": "Seerr",
+      "password": "Passwort",
       "privacy": "",
       "scanSchedule": "Scan-Zeitplan",
       "sonarrRadarr": "Sonarr & Radarr",
@@ -333,6 +334,9 @@
       "never": "Nie",
       "title": "Scan-Benachrichtigungen"
     }
+  },
+  "password": {
+    "description": "Wer sich bei Prunerr anmelden muss und womit."
   },
   "plexSync": {
     "hourlyHint": "Die Synchronisierung läuft zu dieser Minute nach jeder vollen Stunde",

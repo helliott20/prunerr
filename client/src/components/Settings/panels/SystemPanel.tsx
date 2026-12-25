@@ -9,6 +9,7 @@ import { ConfirmModal, Modal } from '@/components/common/Modal';
 import { Button } from '@/components/common/Button';
 import { cn } from '@/lib/utils';
 
+import { PasswordCard } from '../components/PasswordCard';
 import { PanelSection } from '../components/PanelSection';
 import { SettingsCard } from '../components/SettingsCard';
 import { SettingsEmptyState } from '../components/SettingsEmptyState';
@@ -293,6 +294,15 @@ export default function SystemPanel({ registerSection }: PanelProps) {
 
   return (
     <>
+      <PanelSection
+        id="password"
+        register={registerSection}
+        title={t('nav.sub.password', 'Password')}
+        description={t('password.description', 'Who has to sign in to Prunerr, and with what.')}
+      >
+        <PasswordCard />
+      </PanelSection>
+
       <PanelSection
         id="api-key"
         register={registerSection}
