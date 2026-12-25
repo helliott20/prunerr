@@ -5,7 +5,7 @@
     "name": "Prunerr",
     "description": "Finds the movies and shows nobody watches and clears them out of Sonarr and Radarr, by rules you set, so you get the disk space back.",
     "icon": "prunerr/icon.svg",
-    "version": "1.11.1",
+    "version": "1.11.2",
     "categories": ["media"],
     "keywords": ["cleanup", "disk space", "sonarr", "radarr", "plex", "jellyfin", "emby", "seerr", "tautulli", "unwatched"],
     "homepage": "https://github.com/helliott20/prunerr",
@@ -14,7 +14,7 @@
   },
   "script": {
     "version": "1.0.0",
-    "changeLog": "Runs helliott20/prunerr 1.11.1, with links to Sonarr, Radarr, Plex, Jellyfin, Emby, Seerr and Tautulli."
+    "changeLog": "Runs helliott20/prunerr 1.11.2, with links to Sonarr, Radarr, Plex, Jellyfin, Emby, Seerr and Tautulli."
   },
   "requirements": {
     "locations": ["ApplicationsPerformance"],
@@ -33,7 +33,7 @@
   "app_values": {
     "image": {
       "repository": "helliott20/prunerr",
-      "tag": "1.11.1@sha256:cc9f48e46ddf0edb9300463f5ca218a0eb0db80ff0c0c22491197ccc0b5b236f",
+      "tag": "1.11.2@sha256:639a2b7d031837e7fe383ed8923ecaf0610f1dd3a91ff70053aabc5707a6bfd3",
       "pull_policy": "missing"
     },
     "restart_policy": "unless-stopped",
