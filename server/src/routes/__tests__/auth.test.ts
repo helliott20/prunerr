@@ -24,10 +24,15 @@ import {
   checkSession,
   clearAttempts,
   createSession,
-  getSetupCode,
   initializeAuth,
 } from '../../services/auth';
-import { DEFAULT_NETWORKS, saveAccessRule } from '../../services/localAccess';
+import {
+  DEFAULT_NETWORKS,
+  SETUP_WINDOW_MS,
+  TAILSCALE_NETWORKS,
+  openSetupWindow,
+  saveAccessRule,
+} from '../../services/localAccess';
 import authRouter from '../auth';
 
 const PASSWORD = 'correct horse';
@@ -57,7 +62,7 @@ function call(method: string, path: string, headers: Record<string, string> = {}
 }
 
 async function setUpAndSignIn(): Promise<string> {
-  const res = await call('POST', '/api/auth/setup', {}, { password: PASSWORD, code: getSetupCode() });
+  const res = await call('POST', '/api/auth/setup', {}, { password: PASSWORD });
   expect(res.status).toBe(200);
   return cookieFrom(res);
 }
@@ -158,29 +163,117 @@ describe('requests from other websites', () => {
 describe('setup', () => {
   it('works once', async () => {
     await setUpAndSignIn();
-    const again = await call('POST', '/api/auth/setup', {}, { password: 'another password', code: getSetupCode() });
+    const again = await call('POST', '/api/auth/setup', {}, { password: 'another password' });
     expect(again.body.code).toBe('ALREADY_SET_UP');
   });
 
   it('lets only one of two simultaneous requests win', async () => {
     const results = await Promise.all(
-      ['first password', 'second password'].map((password) => call('POST', '/api/auth/setup', {}, { password, code: getSetupCode() }))
+      ['first password', 'second password'].map((password) => call('POST', '/api/auth/setup', {}, { password }))
     );
     expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
   });
 
   it('refuses a short password', async () => {
-    expect((await call('POST', '/api/auth/setup', {}, { password: 'short', code: getSetupCode() })).body.code).toBe('INVALID_PASSWORD');
+    expect((await call('POST', '/api/auth/setup', {}, { password: 'short' })).body.code).toBe('INVALID_PASSWORD');
   });
 
-  it('asks anyone not let in already for the code from the log', async () => {
-    expect((await call('GET', '/api/auth/status')).body.data).toEqual({
+});
+
+describe('setting up over Tailscale and the like', () => {
+  const TAILSCALE = { 'x-forwarded-for': '100.101.102.103' };
+  const status = async (headers: Record<string, string>) => (await call('GET', '/api/auth/status', headers)).body.data!;
+  const setup = (headers: Record<string, string>, body: unknown) => call('POST', '/api/auth/setup', headers, body);
+  const close = () => openSetupWindow(Date.now() - SETUP_WINDOW_MS);
+
+  beforeEach(() => {
+    getDatabase().exec('DELETE FROM auth_access');
+    openSetupWindow();
+  });
+
+  it('lets the connection in with one answer, and nobody else', async () => {
+    expect((await call('GET', '/api/thing', TAILSCALE)).status).toBe(401);
+    expect(await status(TAILSCALE)).toEqual({
       authDisabled: false,
       authenticated: false,
       setupRequired: true,
+      setup: { allowed: true, restartHelps: false, trust: { networks: ['tailscale'], kinds: ['tailscale'] } },
     });
-    expect((await call('POST', '/api/auth/setup', {}, { password: PASSWORD })).body.code).toBe('INVALID_SETUP_CODE');
-    await setUpAndSignIn();
+    expect((await setup(TAILSCALE, { trustConnection: true })).status).toBe(200);
+    expect((await call('GET', '/api/thing', TAILSCALE)).status).toBe(200);
+    expect(await status(TAILSCALE)).toMatchObject({ choiceNeeded: false, localAccess: true });
+    expect((await call('GET', '/api/thing', { 'x-forwarded-for': '203.0.113.9' })).status).toBe(401);
+    expect((await call('GET', '/api/thing', { ...TAILSCALE, host: 'evil.example' })).status).toBe(401);
+  });
+
+  it('can create a password instead', async () => {
+    const res = await setup(TAILSCALE, { password: PASSWORD });
+    expect((await call('GET', '/api/thing', { ...TAILSCALE, cookie: cookieFrom(res) })).status).toBe(200);
+    expect((await call('GET', '/api/thing', TAILSCALE)).status).toBe(401);
+  });
+
+  it('asks for a restart when it is too late', async () => {
+    close();
+    expect((await status(TAILSCALE))['setup']).toMatchObject({ allowed: false, restartHelps: true });
+    expect((await setup(TAILSCALE, { trustConnection: true })).body.code).toBe('SETUP_NOT_ALLOWED');
+    expect((await setup(TAILSCALE, { password: PASSWORD })).body.code).toBe('SETUP_NOT_ALLOWED');
+    openSetupWindow();
+    expect((await setup(TAILSCALE, { trustConnection: true })).status).toBe(200);
+  });
+
+  it('is over once somebody has chosen, however often it restarts', async () => {
+    saveAccessRule({ mode: 'local', networks: DEFAULT_NETWORKS });
+    expect((await status(TAILSCALE))['setup']).toMatchObject({ allowed: false, restartHelps: false });
+    expect((await setup(TAILSCALE, { password: PASSWORD })).body.code).toBe('SETUP_NOT_ALLOWED');
+  });
+
+  it.each([
+    [{ 'x-forwarded-for': '203.0.113.9' }],
+    [{ 'x-forwarded-for': '100.101.102.103, 203.0.113.9' }],
+    [{ 'x-forwarded-for': '100.101.102.103', 'x-real-ip': '203.0.113.9' }],
+    [{ 'x-forwarded-proto': 'https' }], // a proxy that doesn't name its visitor
+    [{ host: '203.0.113.1:3000' }],
+    [{ host: 'evil.example' }], // DNS rebinding
+    [{ ...TAILSCALE, host: 'evil.example', origin: 'http://evil.example' }],
+    [{ ...TAILSCALE, 'x-forwarded-host': 'evil.example' }],
+    [{ ...TAILSCALE, host: 'evil.ts.net.example' }],
+    [{ ...TAILSCALE, origin: 'https://evil.example' }],
+  ])('never works for a stranger or another website: %o', async (headers) => {
+    for (const body of [{ password: PASSWORD }, { trustConnection: true }]) {
+      expect((await setup(headers as Record<string, string>, body)).status).toBe(403);
+    }
+    expect((await call('GET', '/api/thing', headers as Record<string, string>)).status).toBe(401);
+  });
+
+  it('works by a ts.net name, and says what a Headscale domain needs', async () => {
+    const magic = { ...TAILSCALE, host: 'tower.tail1234.ts.net' };
+    const own = { ...TAILSCALE, host: 'tower.hs.example.com' };
+    expect((await status(own))['setup']).toEqual({
+      allowed: false,
+      restartHelps: false,
+      trust: { networks: ['tailscale', 'tower.hs.example.com'], kinds: ['tailscale', 'name'] },
+    });
+    expect((await setup(magic, { trustConnection: true })).status).toBe(200);
+    expect((await call('GET', '/api/thing', magic)).status).toBe(200);
+    expect((await call('GET', '/api/thing', own)).status).toBe(401);
+  });
+
+  it('leaves the choice to the environment when that has made it', async () => {
+    vi.stubEnv('PRUNERR_ASK_PASSWORD', 'everywhere');
+    expect((await status(TAILSCALE))['setup']).toMatchObject({ allowed: true, trust: null });
+    expect((await setup(TAILSCALE, { trustConnection: true })).body.code).toBe('PASSWORD_NEEDED');
+    expect((await setup(TAILSCALE, { password: PASSWORD })).status).toBe(200);
+  });
+
+  it('offers the same in Settings to someone who signed in', async () => {
+    const own = { ...TAILSCALE, host: 'tower.hs.example.com' };
+    await setup({}, { password: PASSWORD });
+    const cookie = cookieFrom(await call('POST', '/api/auth/login', own, { password: PASSWORD }));
+    const { trust } = (await status({ ...own, cookie })) as { trust: { networks: string[] } };
+    expect(trust.networks).toEqual([...TAILSCALE_NETWORKS, 'tower.hs.example.com']);
+    const access = { mode: 'local', networks: [...DEFAULT_NETWORKS, ...trust.networks] };
+    expect((await call('PUT', '/api/auth/access', { ...own, cookie }, access)).status).toBe(200);
+    expect(await status(own)).toMatchObject({ localAccess: true, trust: null });
   });
 });
 
@@ -213,8 +306,8 @@ describe('access without a password from the local network', () => {
     expect((await call('POST', '/api/thing', rebound)).status).toBe(401);
   });
 
-  it('creates the first password without the code', async () => {
-    expect((await call('POST', '/api/auth/setup', PUBLIC_HOST, { password: PASSWORD })).body.code).toBe('INVALID_SETUP_CODE');
+  it('creates the first password, which outsiders cannot', async () => {
+    expect((await call('POST', '/api/auth/setup', PUBLIC_HOST, { password: PASSWORD })).body.code).toBe('SETUP_NOT_ALLOWED');
     expect((await call('POST', '/api/auth/setup', {}, { password: PASSWORD })).status).toBe(200);
     expect((await call('POST', '/api/auth/login', PUBLIC_HOST, { password: PASSWORD })).status).toBe(200);
   });
@@ -281,6 +374,14 @@ describe('choosing who needs the password', () => {
     expect((await status())['envNeeded']).toEqual([`PRUNERR_LOCAL_NETWORKS=${custom.join(',')}`]);
     vi.stubEnv('PRUNERR_LOCAL_NETWORKS', custom.join(','));
     expect((await status())['envNeeded']).toEqual([]);
+  });
+
+  it('takes the short words for the networks', async () => {
+    vi.stubEnv('CONFIG_FROM_ENV', 'true');
+    await save({ mode: 'local', networks: [...DEFAULT_NETWORKS, ...TAILSCALE_NETWORKS] });
+    expect((await status())['envNeeded']).toContain('PRUNERR_LOCAL_NETWORKS=private,tailscale');
+    vi.stubEnv('PRUNERR_LOCAL_NETWORKS', 'private,tailscale');
+    expect((await status())['access']).toMatchObject({ networks: [...DEFAULT_NETWORKS, ...TAILSCALE_NETWORKS] });
   });
 
   it.each([

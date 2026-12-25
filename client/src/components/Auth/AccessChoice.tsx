@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/common/Button';
-import { cn } from '@/lib/utils';
 import { MIN_PASSWORD_LENGTH, authApi, type SignedInStatus } from '@/services/auth';
 import { AuthCard } from './AuthCard';
+import { ChoiceCard } from './ChoiceCard';
 import { EnvLines } from './EnvLines';
 import { PasswordInput } from './PasswordInput';
 import { authErrorMessage } from './authErrors';
@@ -20,6 +20,11 @@ export function AccessChoice({ status, onDone }: { status: SignedInStatus; onDon
   const [busy, setBusy] = useState(false);
   // Kept apart from the status, in case saving the choice fails after this.
   const [created, setCreated] = useState(status.passwordSet);
+  const [tailscale, setTailscale] = useState(status.trust?.kinds.includes('tailscale') ?? false);
+  const canAddTailscale =
+    !status.accessFromEnv.networks &&
+    !status.tailscaleNetworks.every((network) => status.access.networks.includes(network));
+  const addsTailscale = mode === 'local' && canAddTailscale && tailscale;
   const needsPassword = mode === 'always' && !created;
 
   const handleSubmit = async (event: FormEvent) => {
@@ -40,7 +45,10 @@ export function AccessChoice({ status, onDone }: { status: SignedInStatus; onDon
         await authApi.setup(password);
         setCreated(true);
       }
-      await authApi.setAccess({ mode, networks: status.access.networks });
+      await authApi.setAccess({
+        mode,
+        networks: addsTailscale ? [...status.access.networks, ...status.tailscaleNetworks] : status.access.networks,
+      });
       await onDone();
     } catch (err) {
       setError(authErrorMessage(err, t));
@@ -74,37 +82,40 @@ export function AccessChoice({ status, onDone }: { status: SignedInStatus; onDon
             {t('choice.body', 'Prunerr can delete media, so people outside your network now have to sign in. You decide about your own network.')}
           </legend>
           {options.map((option) => (
-            <label
+            <ChoiceCard
               key={option.value}
-              className={cn(
-                'flex cursor-pointer gap-3 rounded-xl border p-4 transition-colors duration-150',
-                'focus-within:ring-2 focus-within:ring-accent-500/60',
-                mode === option.value
-                  ? 'border-accent-500/50 bg-accent-500/10'
-                  : 'border-surface-700/70 hover:border-surface-600'
-              )}
-            >
-              <input
-                type="radio"
-                name="mode"
-                value={option.value}
-                checked={mode === option.value}
-                onChange={() => {
-                  setMode(option.value);
-                  setError(null);
-                }}
-                aria-describedby={`choice-${option.value}`}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-accent-500 focus:outline-none"
-              />
-              <span>
-                <span className="block text-sm font-medium text-surface-50">{option.label}</span>
-                <span id={`choice-${option.value}`} className="mt-1 block text-xs leading-relaxed text-surface-400">
-                  {option.hint}
-                </span>
-              </span>
-            </label>
+              name="mode"
+              value={option.value}
+              checked={mode === option.value}
+              onSelect={() => {
+                setMode(option.value);
+                setError(null);
+              }}
+              label={option.label}
+              hint={option.hint}
+            />
           ))}
         </fieldset>
+
+        {mode === 'local' && canAddTailscale && (
+          <label className="flex cursor-pointer gap-3 px-4 py-1">
+            <input
+              type="checkbox"
+              checked={tailscale}
+              onChange={(event) => setTailscale(event.target.checked)}
+              aria-describedby="tailscale-hint"
+              className="mt-0.5 h-4 w-4 shrink-0 accent-accent-500"
+            />
+            <span>
+              <span className="block text-sm font-medium text-surface-50">
+                {t('choice.tailscale', 'I use Tailscale or Headscale')}
+              </span>
+              <span id="tailscale-hint" className="mt-1 block text-xs leading-relaxed text-surface-400">
+                {t('choice.tailscaleHint', 'Lets your devices there in without a password too.')}
+              </span>
+            </span>
+          </label>
+        )}
 
         {needsPassword && (
           <>
@@ -135,7 +146,12 @@ export function AccessChoice({ status, onDone }: { status: SignedInStatus; onDon
                 'You run Prunerr from environment variables, so add this to the container too. Your choice applies straight away, and Prunerr reminds you until the variable is there.'
               )}
             </p>
-            <EnvLines lines={[`PRUNERR_ASK_PASSWORD=${mode === 'always' ? 'everywhere' : 'outside'}`]} />
+            <EnvLines
+              lines={[
+                `PRUNERR_ASK_PASSWORD=${mode === 'always' ? 'everywhere' : 'outside'}`,
+                ...(addsTailscale ? ['PRUNERR_LOCAL_NETWORKS=private,tailscale'] : []),
+              ]}
+            />
           </div>
         )}
 

@@ -4,7 +4,7 @@ import type { Request } from 'express';
 
 vi.mock('../../db', () => ({ getDatabase: vi.fn() }));
 
-import { DEFAULT_NETWORKS, isLocalRequest, parseGateways, parseNetworks } from '../localAccess';
+import { DEFAULT_NETWORKS, TAILSCALE_NETWORKS, connectionTrust, isLocalRequest, parseGateways, parseNetworks } from '../localAccess';
 
 const OWN_ADDRESS = '172.29.0.9';
 
@@ -95,7 +95,47 @@ describe('the address the browser opened', () => {
   });
 });
 
+describe('what a connection needs to be let in', () => {
+  const trust = (address: string, headers?: Record<string, string>, networks = DEFAULT_NETWORKS) =>
+    connectionTrust(request(address, headers), networks);
+
+  it.each([
+    ['100.101.102.103', {}, ['tailscale'], TAILSCALE_NETWORKS],
+    ['fd7a:115c:a1e0::5', { host: '[fd7a:115c:a1e0::2]:3000' }, [], []], // within fc00::/7 already
+    [OWN_ADDRESS, {}, ['hidden'], [`${OWN_ADDRESS}/32`]],
+    [OWN_ADDRESS, { host: '100.64.0.2:3000' }, ['hidden'], [`${OWN_ADDRESS}/32`]],
+    ['192.168.1.5', { host: 'tower.hs.example.com:3000' }, ['name'], ['tower.hs.example.com']],
+  ])('%s %o', (address, headers, kinds, networks) => {
+    const found = trust(address, headers as Record<string, string>)!;
+    expect(found).toEqual({ kinds, networks });
+    if (!('host' in headers) || kinds[0] === 'name') {
+      expect(isLocal(address, headers as Record<string, string>, [...DEFAULT_NETWORKS, ...networks])).toBe(true);
+    }
+  });
+
+  it('offers the network around an address when the list is narrower', () => {
+    expect(trust('192.168.2.50', {}, ['192.168.1.0/24'])).toEqual({ kinds: ['network'], networks: ['192.168.2.0/24'] });
+    expect(trust('fd00::1:2:3', {}, ['192.168.1.0/24'])).toEqual({ kinds: ['network'], networks: ['fd00:0:0:0::/64'] });
+  });
+
+  it.each([
+    ['8.8.8.8', {}],
+    ['192.168.1.2', { 'x-forwarded-for': '8.8.8.8' }],
+    ['192.168.1.2', { 'x-forwarded-proto': 'https' }],
+    ['192.168.1.2', { host: '8.8.8.8' }],
+  ])('offers nothing to %s %o', (address, headers) => {
+    expect(trust(address, headers as Record<string, string>)).toBeNull();
+  });
+});
+
 describe('parseNetworks', () => {
+  it('takes names and the short words', () => {
+    expect(parseNetworks(['Tower.HS.example.com', 'tailscale'])).toEqual({
+      networks: ['tower.hs.example.com', ...TAILSCALE_NETWORKS],
+    });
+    expect(parseNetworks(['private'])).toEqual({ networks: DEFAULT_NETWORKS });
+  });
+
   it('cleans up the list', () => {
     expect(parseNetworks([' 192.168.1.0/24', '10.0.0.5', '10.0.0.5/32', 'FD00::/8'])).toEqual({
       networks: ['192.168.1.0/24', '10.0.0.5/32', 'fd00::/8'],
@@ -103,7 +143,7 @@ describe('parseNetworks', () => {
     expect(parseNetworks(DEFAULT_NETWORKS)).toEqual({ networks: DEFAULT_NETWORKS });
   });
 
-  it.each([['0.0.0.0/0'], ['1.0.0.0/7'], ['::/0'], ['2000::/3'], ['192.168.1.0/33'], ['192.168.1'], ['tower'], ['']])(
+  it.each([['0.0.0.0/0'], ['1.0.0.0/7'], ['::/0'], ['2000::/3'], ['192.168.1.0/33'], ['192.168.1'], ['tower'], ['*.example.com'], ['a..com'], ['constructor'], ['']])(
     'refuses %s',
     (value) => {
       expect(parseNetworks(['10.0.0.0/8', value])).toEqual({ invalid: value });

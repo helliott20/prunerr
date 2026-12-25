@@ -93,15 +93,14 @@ container:
 | Variable | What it does |
 |----------|--------------|
 | `PRUNERR_ASK_PASSWORD` | `outside` (only people outside your network) or `everywhere` |
-| `PRUNERR_LOCAL_NETWORKS` | Networks that count as yours, e.g. `192.168.1.0/24,10.8.0.0/24`. Defaults to all private ranges |
+| `PRUNERR_LOCAL_NETWORKS` | Networks that count as yours, e.g. `192.168.1.0/24,10.8.0.0/24`, and names you open Prunerr by, e.g. `prunerr.example.com`. `private` stands for all private ranges (the default) and `tailscale` for Tailscale and Headscale |
 | `PRUNERR_PASSWORD` | The password. Also how you reset a forgotten one |
 
 A variable wins over Settings, which then shows it as read-only. If you use
 `CONFIG_FROM_ENV` or `PRUNERR_PASSWORD`, Prunerr applies what you choose on first
 open straight away, and shows a reminder until the variable is set too.
 
-Without a password yet, someone connecting from outside needs the setup code from
-the container log to create one. Scripts outside those networks use the API
+Scripts outside those networks use the API
 key from **Settings → System** in an `X-Api-Key` header.
 
 Prunerr also asks for the password on your own network when it can't tell where
@@ -110,8 +109,21 @@ you are:
 - You open it by a public domain name, even one that points to a local address.
 - Docker hides your address, as Docker Desktop does. If nothing outside your
   network can reach Prunerr, you can add the address shown in Settings to the list.
-- You use Tailscale. Add `100.64.0.0/10` to the list and open Prunerr by its
-  Tailscale IP or short machine name.
+- You use Tailscale or Headscale, which share their addresses with some internet
+  providers. See below to let it in.
+
+**Tailscale and Headscale.** Any one of these lets your devices in without a password:
+
+- On first open at home, tick **I use Tailscale or Headscale**.
+- On first open over Tailscale, choose **Don't ask for one here**. This works for 15
+  minutes after Prunerr starts, so a stranger can't claim it. After that, restart
+  the container.
+- Later, in **Settings → System**, use **Add Tailscale / Headscale**, or sign in over
+  Tailscale and use **Stop asking here**, which also covers Docker hiding your address.
+- In the environment, set `PRUNERR_LOCAL_NETWORKS=private,tailscale`.
+
+If you open Prunerr by a full name, like `tower.tail1234.ts.net` or a Headscale
+domain, add that name to the list too.
 
 A reverse proxy or tunnel must pass on the visitor's address (`X-Forwarded-For`),
 which most do but a bare nginx `proxy_pass` does not. Without it, visitors from the

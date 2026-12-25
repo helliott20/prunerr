@@ -12,19 +12,22 @@ import {
   isPasswordFromEnv,
   registerAttempt,
   replacePassword,
-  setupCodeMatches,
   verifyPassword,
 } from '../services/auth';
 import {
   DEFAULT_NETWORKS,
+  TAILSCALE_NETWORKS,
   accessFromEnv,
   clientAddress,
   envStillNeeded,
   getAccessRule,
   isAccessChosen,
+  offeredTrust,
   parseNetworks,
   saveAccessRule,
+  setupState,
   usesEnv,
+  withShorthand,
 } from '../services/localAccess';
 import {
   clearSessionCookie,
@@ -71,13 +74,19 @@ router.get('/status', (req, res) => {
   const local = !disabled && isLetInLocally(req);
   const env = accessFromEnv();
   const authenticated = disabled || local || hasValidSession(req, res);
+  const setupRequired = !authenticated && !hasPassword();
+  const setup = setupRequired ? setupState(req) : null;
   res.setHeader('Cache-Control', 'no-store');
   res.json({
     success: true,
     data: {
       authDisabled: disabled,
       authenticated,
-      setupRequired: !authenticated && !hasPassword(),
+      setupRequired,
+      // Shown for typing in on another device, so in its shortest form.
+      ...(setup && {
+        setup: { ...setup, trust: setup.trust && { ...setup.trust, networks: withShorthand(setup.trust.networks) } },
+      }),
       // How the login is set up is only for those already in.
       ...(authenticated && {
         passwordSet: hasPassword(),
@@ -86,6 +95,8 @@ router.get('/status', (req, res) => {
         access: getAccessRule(),
         accessFromEnv: { mode: env.mode !== undefined, networks: env.networks !== undefined },
         defaultNetworks: DEFAULT_NETWORKS,
+        tailscaleNetworks: TAILSCALE_NETWORKS,
+        trust: disabled || local ? null : offeredTrust(req),
         choiceNeeded: !disabled && !isAccessChosen(),
         usesEnv: usesEnv(),
         envNeeded: disabled ? [] : envStillNeeded(),
@@ -95,17 +106,29 @@ router.get('/status', (req, res) => {
   });
 });
 
-// POST /api/auth/setup - Create the first password. Whoever isn't let in by the
-// local network rule has to prove they run the server, with the code in its log.
+// POST /api/auth/setup - First-time setup, by whoever setupState allows: create
+// the password, or with `trustConnection` let connections like this one in.
 router.post('/setup', async (req, res) => {
-  const { password, code } = req.body ?? {};
+  const { password, trustConnection } = req.body ?? {};
   if (hasPassword()) {
     fail(res, 409, 'ALREADY_SET_UP', 'A password has already been set. Sign in instead.');
     return;
   }
   if (isRateLimited(req, res)) return;
-  if (!isLetInLocally(req) && !setupCodeMatches(code)) {
-    fail(res, 403, 'INVALID_SETUP_CODE', 'That setup code is wrong. It is in the Prunerr container log.');
+  const setup = setupState(req);
+  if (!setup.allowed) {
+    fail(res, 403, 'SETUP_NOT_ALLOWED', 'Prunerr can not be set up from this connection. Open it from its own network, or set PRUNERR_PASSWORD.');
+    return;
+  }
+  if (trustConnection === true) {
+    if (!setup.trust) {
+      fail(res, 409, 'PASSWORD_NEEDED', 'This connection needs a password.');
+      return;
+    }
+    const networks = [...getAccessRule().networks, ...setup.trust.networks];
+    saveAccessRule({ mode: 'local', networks });
+    logger.info(`Connections through ${setup.trust.networks.join(', ')} let in without a password (chosen from ${req.ip})`);
+    res.json({ success: true });
     return;
   }
   if (!isAcceptablePassword(password)) {

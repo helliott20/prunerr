@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { getDatabase } from '../db';
 import logger from '../utils/logger';
-import { accessFromEnv, envStillNeeded, getAccessRule } from './localAccess';
+import { SETUP_WINDOW_MS, accessFromEnv, envStillNeeded, getAccessRule, openSetupWindow } from './localAccess';
 
 /**
  * The web UI login: one password, and the browser sessions it opens.
@@ -106,6 +106,7 @@ export async function initializeAuth(): Promise<void> {
     return;
   }
 
+  openSetupWindow();
   accessFromEnv(); // Refuse to start on a typo, rather than guess who gets in.
   const missing = envStillNeeded();
   if (missing.length > 0) {
@@ -129,24 +130,10 @@ export async function initializeAuth(): Promise<void> {
         ? 'No password set. Devices on your local network can use Prunerr without one.'
         : 'No password set, and PRUNERR_ASK_PASSWORD asks everyone for one.'
     );
-    logger.warn(`Setup code, for creating the password without local access: ${getSetupCode()}`);
+    logger.warn(
+      `To set Prunerr up over Tailscale or another VPN, open it within ${SETUP_WINDOW_MS / 60_000} minutes of a start. From anywhere else, set PRUNERR_PASSWORD.`
+    );
   }
-}
-
-// ---------------------------------------------------------------------------
-// First-time setup
-// ---------------------------------------------------------------------------
-
-let setupCode: string | null = null;
-
-/** Printed in the log. Proves whoever is setting the password runs the server. */
-export function getSetupCode(): string {
-  setupCode ??= crypto.randomBytes(5).toString('hex');
-  return setupCode;
-}
-
-export function setupCodeMatches(provided: unknown): boolean {
-  return typeof provided === 'string' && safeEqual(provided.trim().toLowerCase(), getSetupCode());
 }
 
 // ---------------------------------------------------------------------------

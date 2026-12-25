@@ -5,6 +5,7 @@ import { Button } from '@/components/common/Button';
 import { AUTH_STATUS_KEY, SIGNED_OUT_EVENT, authApi, type SignedInStatus } from '@/services/auth';
 import { AccessChoice } from './AccessChoice';
 import { AuthScreen } from './AuthScreen';
+import { SetupBlocked } from './SetupBlocked';
 
 /** Renders the app once signed in, and the sign-in screen until then. */
 export function AuthGate({ children }: { children: ReactNode }) {
@@ -35,6 +36,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const handleSignedIn = useCallback(() => refetch(), [refetch]);
 
   if (status) {
+    if (status.setup && !status.setup.allowed) return <SetupBlocked setup={status.setup} onRetry={handleSignedIn} />;
     if (!signedIn) return <AuthScreen status={status} onSignedIn={handleSignedIn} />;
     if (status.choiceNeeded) return <AccessChoice status={status as SignedInStatus} onDone={handleSignedIn} />;
     return <>{children}</>;
