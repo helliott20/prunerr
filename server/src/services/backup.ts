@@ -5,6 +5,7 @@ import config from '../config';
 import logger from '../utils/logger';
 import { getDatabase } from '../db';
 import { refreshServices } from './init';
+import { clearApiKeyCache } from '../middleware/apiAuth';
 import { applyEnvSettings } from './envSettings';
 
 /**
@@ -60,9 +61,20 @@ export function snapshotDatabase(db: Database.Database, destination: string): vo
   db.prepare('VACUUM INTO ?').run(destination);
 }
 
-/** Snapshot the running database to `destination`. */
+/** The login belongs to this install, so backups neither carry nor replace it. */
+const LOGIN_TABLES = new Set(['auth_password', 'auth_sessions', 'auth_access']);
+
+/** Snapshot the running database to `destination`, without the login. */
 export function createBackup(destination: string): void {
   snapshotDatabase(getDatabase(), destination);
+  const copy = new Database(destination);
+  try {
+    for (const table of LOGIN_TABLES) copy.exec(`DELETE FROM ${table}`);
+    // Deleted rows stay readable in the file until it is rewritten.
+    copy.exec('VACUUM');
+  } finally {
+    copy.close();
+  }
 }
 
 /**
@@ -179,7 +191,9 @@ export function copyDatabaseContents(db: Database.Database, backupPath: string):
       ).map((row) => row.name)
     );
 
-    const shared = backupTables.filter((table) => liveTables.has(table));
+    const shared = backupTables.filter(
+      (table) => liveTables.has(table) && !LOGIN_TABLES.has(table)
+    );
     const copied: string[] = [];
     let rows = 0;
 
@@ -252,6 +266,9 @@ export function restoreFromFile(uploadedPath: string): RestoreResult {
 
   // A backup can carry connections that environment variables now override.
   applyEnvSettings();
+
+  // The backup brought its own API key.
+  clearApiKeyCache();
 
   // Cached service clients were built from the old settings rows.
   refreshServices();

@@ -55,6 +55,17 @@ import { getEnvManagedKeys, isEnvManaged } from '../services/envSettings';
 
 const router = Router();
 
+/** The API key only changes through /api-key/regenerate, never as a plain setting. */
+function rejectApiKeyWrite(res: Response, keys: string[]): boolean {
+  if (!keys.includes('api_key')) return false;
+  res.status(400).json({ success: false, error: 'Use the regenerate button to change the API key' });
+  return true;
+}
+
+const SERVICE_NAMES = new Set([
+  'plex', 'jellyfin', 'emby', 'tautulli', 'tracearr', 'sonarr', 'radarr', 'overseerr', 'unraid',
+]);
+
 // Schema for validating imported settings
 const ImportSettingsSchema = z.object({
   version: z.number(),
@@ -603,6 +614,7 @@ router.get('/:key', (req: Request, res: Response) => {
 
 // POST /api/settings - Create or update a setting
 router.post('/', validateBody(SettingInputSchema), (req: Request, res: Response) => {
+  if (rejectApiKeyWrite(res, [req.body.key])) return;
   try {
     const setting = settingsRepo.set(req.body);
     res.status(201).json({
@@ -640,6 +652,7 @@ router.put('/', async (req: Request, res: Response) => {
     // Save services configuration
     if (settings.services) {
       for (const [service, config] of Object.entries(settings.services)) {
+        if (!SERVICE_NAMES.has(service)) continue;
         if (config && typeof config === 'object') {
           const configObj = config as Record<string, string | boolean>;
           for (const [field, value] of Object.entries(configObj)) {
@@ -890,6 +903,7 @@ router.put('/:key', (req: Request, res: Response) => {
   try {
     const { key } = req.params;
     const { value } = req.body;
+    if (rejectApiKeyWrite(res, [key as string])) return;
 
     if (typeof value !== 'string') {
       res.status(400).json({
@@ -928,6 +942,7 @@ router.put('/:key', (req: Request, res: Response) => {
 router.delete('/:key', (req: Request, res: Response) => {
   try {
     const { key } = req.params;
+    if (rejectApiKeyWrite(res, [key as string])) return;
     const arrBefore = snapshotArrInstances();
     const deleted = settingsRepo.delete(key as string);
     if (deleted) afterArrKeyChange(arrBefore, [key as string]);
@@ -957,6 +972,7 @@ router.delete('/:key', (req: Request, res: Response) => {
 const BulkSettingsSchema = z.array(SettingInputSchema);
 
 router.post('/bulk', validateBody(BulkSettingsSchema), (req: Request, res: Response) => {
+  if (rejectApiKeyWrite(res, (req.body as Array<{ key: string }>).map((s) => s.key))) return;
   try {
     const arrBefore = snapshotArrInstances();
     const settings = settingsRepo.setMultiple(req.body);
@@ -1077,8 +1093,12 @@ router.post('/test/:service', async (req: Request, res: Response) => {
   try {
     // Get service configuration from settings or request body
     const url = req.body.url || settingsRepo.getValue(`${service}_url`);
-    const apiKey = req.body.apiKey || req.body.api_key || settingsRepo.getValue(`${service}_api_key`);
-    const token = req.body.token || settingsRepo.getValue(`${service}_token`);
+    // A saved credential is only ever sent to the address it was saved for.
+    const savedUrlKey = service === 'emby' ? 'jellyfin_url' : `${service}_url`;
+    const storedSecret = (key: string) =>
+      url === settingsRepo.getValue(savedUrlKey) ? settingsRepo.getValue(key) : null;
+    const apiKey = req.body.apiKey || req.body.api_key || storedSecret(`${service}_api_key`);
+    const token = req.body.token || storedSecret(`${service}_token`);
 
     if (!url) {
       res.status(400).json({
@@ -1130,7 +1150,7 @@ router.post('/test/:service', async (req: Request, res: Response) => {
         const defaultPort = service === 'emby' ? '8096' : '8096';
         // The Settings UI posts the key as `apiKey`; fall back to the stored
         // value, which lives under the shared `jellyfin_*` namespace for both.
-        const jellyfinKey = apiKey || settingsRepo.getValue('jellyfin_apiKey');
+        const jellyfinKey = apiKey || storedSecret('jellyfin_apiKey');
 
         if (!jellyfinKey) {
           res.status(400).json({

@@ -2,6 +2,7 @@ import { ReactNode, useState, useEffect, useRef, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Menu, Sun, Moon } from 'lucide-react';
 import Sidebar from './Sidebar';
+import { EnvReminder } from '@/components/Auth/EnvReminder';
 import { TelemetryNotice } from '@/components/common/TelemetryNotice';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
@@ -330,24 +331,27 @@ export default function Layout({ children }: LayoutProps) {
           re-centred the moment the scrollbar appears or goes, so switching to a
           taller tab — or filtering a list down — slid the whole page sideways by
           half the scrollbar's width. */}
-      <main
-        ref={mainRef}
-        className={
-          fullBleed
-            ? 'flex-1 overflow-hidden pt-16 lg:pt-0'
-            : 'flex-1 overflow-y-auto [scrollbar-gutter:stable] pt-16 lg:pt-0'
-        }
-      >
-        <PageScrollProvider containerRef={mainRef}>
-          {fullBleed ? (
-            children
-          ) : (
-            <div className="p-4 lg:p-8 max-w-7xl mx-auto">
-              {children}
-            </div>
-          )}
-        </PageScrollProvider>
-      </main>
+      <div className="flex min-w-0 flex-1 flex-col pt-16 lg:pt-0">
+        <EnvReminder />
+        <main
+          ref={mainRef}
+          className={
+            fullBleed
+              ? 'min-h-0 flex-1 overflow-hidden'
+              : 'min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]'
+          }
+        >
+          <PageScrollProvider containerRef={mainRef}>
+            {fullBleed ? (
+              children
+            ) : (
+              <div className="p-4 lg:p-8 max-w-7xl mx-auto">
+                {children}
+              </div>
+            )}
+          </PageScrollProvider>
+        </main>
+      </div>
 
       {/* Fixed-position, and mounted outside <main> so it also shows over the
           full-bleed settings page. Renders nothing once acknowledged. */}

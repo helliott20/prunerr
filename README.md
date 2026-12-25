@@ -85,6 +85,42 @@ manage connections in the UI. If you'd rather your compose file stayed the sourc
 of truth, add `-e CONFIG_FROM_ENV=true`: every service variable you set is then
 re-applied on each start and its fields in Settings are read-only.
 
+Prunerr always asks people outside your network for a password. The first time you
+open it, you choose whether to ask on your own network too. You can change that,
+the password and the list of networks in **Settings → System**, or set them on the
+container:
+
+| Variable | What it does |
+|----------|--------------|
+| `PRUNERR_ASK_PASSWORD` | `outside` (only people outside your network) or `everywhere` |
+| `PRUNERR_LOCAL_NETWORKS` | Networks that count as yours, e.g. `192.168.1.0/24,10.8.0.0/24`. Defaults to all private ranges |
+| `PRUNERR_PASSWORD` | The password. Also how you reset a forgotten one |
+
+A variable wins over Settings, which then shows it as read-only. If you use
+`CONFIG_FROM_ENV` or `PRUNERR_PASSWORD`, Prunerr applies what you choose on first
+open straight away, and shows a reminder until the variable is set too.
+
+Without a password yet, someone connecting from outside needs the setup code from
+the container log to create one. Scripts outside those networks use the API
+key from **Settings → System** in an `X-Api-Key` header.
+
+Prunerr also asks for the password on your own network when it can't tell where
+you are:
+
+- You open it by a public domain name, even one that points to a local address.
+- Docker hides your address, as Docker Desktop does. If nothing outside your
+  network can reach Prunerr, you can add the address shown in Settings to the list.
+- You use Tailscale. Add `100.64.0.0/10` to the list and open Prunerr by its
+  Tailscale IP or short machine name.
+
+A reverse proxy or tunnel must pass on the visitor's address (`X-Forwarded-For`),
+which most do but a bare nginx `proxy_pass` does not. Without it, visitors from the
+internet can look local, so choose **Everywhere** if you aren't sure.
+
+If a reverse proxy already handles login (Authelia, Authentik, Cloudflare Access),
+`-e AUTH_DISABLED=true` turns Prunerr's own sign-in off. Anyone who can reach the
+port directly then has full control, so make sure only the proxy can.
+
 Prunerr is also packaged for the places self-hosters actually install things:
 
 | Platform | How |
@@ -132,6 +168,12 @@ Full docs are in the **[Wiki](https://github.com/helliott20/prunerr/wiki)**:
 - [Deletion Management](https://github.com/helliott20/prunerr/wiki/Deletion-Management) &mdash; Queue, grace periods, actions
 - [API Reference](https://github.com/helliott20/prunerr/wiki/API-Reference) &mdash; Endpoints and authentication
 - [Troubleshooting](https://github.com/helliott20/prunerr/wiki/Troubleshooting) &mdash; Common issues
+
+## Security
+
+Please report vulnerabilities privately through
+[GitHub's security advisories](https://github.com/helliott20/prunerr/security/advisories/new)
+rather than in a public issue.
 
 ## Privacy
 

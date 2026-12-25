@@ -82,7 +82,9 @@ x-casaos:
     custom: |
       After install, open the Web UI and pick your media server — Plex, Jellyfin
       or Emby — then connect Sonarr and Radarr under Settings. No environment
-      variables are required; everything is configured in the app.
+      variables are required; everything is configured in the app. The first time
+      you open it, choose whether your own network needs a password. People
+      outside it always do.
   index: /
   port_map: "3000"
   scheme: http

@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { getDatabase } from '../db';
 import config, { isServiceConfigured } from '../config';
+import { hasValidApiKey, isSignedIn } from '../middleware/apiAuth';
 import logger from '../utils/logger';
 import { getAppVersion } from '../utils/version';
 import { getScheduler } from '../scheduler';
@@ -40,7 +41,7 @@ interface HealthStatus {
   };
 }
 
-router.get('/', (_req: Request, res: Response) => {
+router.get('/', (req: Request, res: Response) => {
   let dbStatus: 'connected' | 'disconnected' = 'disconnected';
 
   try {
@@ -84,6 +85,13 @@ router.get('/', (_req: Request, res: Response) => {
   }
 
   const statusCode = health.status === 'unhealthy' ? 503 : 200;
+  // Container health checks have no login. They get the status and nothing about
+  // the setup.
+  if (!hasValidApiKey(req) && !isSignedIn(req, res)) {
+    const { status, timestamp, version } = health;
+    res.status(statusCode).json({ status, timestamp, version });
+    return;
+  }
   res.status(statusCode).json(health);
 });
 
