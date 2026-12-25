@@ -1,0 +1,194 @@
+{
+  "version": 6,
+  "custom": true,
+  "metadata": {
+    "name": "Prunerr",
+    "description": "Finds the movies and shows nobody watches and clears them out of Sonarr and Radarr, by rules you set, so you get the disk space back.",
+    "icon": "prunerr/icon.svg",
+    "version": "1.11.1",
+    "categories": ["media"],
+    "keywords": ["cleanup", "disk space", "sonarr", "radarr", "plex", "jellyfin", "emby", "seerr", "tautulli", "unwatched"],
+    "homepage": "https://github.com/helliott20/prunerr",
+    "sources": ["https://github.com/helliott20/prunerr", "https://hub.docker.com/r/helliott20/prunerr"],
+    "screenshots": []
+  },
+  "script": {
+    "version": "1.0.0",
+    "changeLog": "Runs helliott20/prunerr 1.11.1, with links to Sonarr, Radarr, Plex, Jellyfin, Emby, Seerr and Tautulli."
+  },
+  "requirements": {
+    "locations": ["ApplicationsPerformance"],
+    "specifications": ["1CORE", "500MB", "512MBRAM"],
+    "permissions": ["READ_WRITE_LOCATIONS"],
+    "ports": [30393]
+  },
+  "ensure_directories_exists": [
+    { "path": "$LOCATION(ApplicationsPerformance)" },
+    {
+      "path": "$LOCATION(ApplicationsPerformance)/prunerr/data",
+      "owner": { "user": "apps" },
+      "snapshot": { "id": "data" }
+    }
+  ],
+  "app_values": {
+    "image": {
+      "repository": "helliott20/prunerr",
+      "tag": "1.11.1@sha256:cc9f48e46ddf0edb9300463f5ca218a0eb0db80ff0c0c22491197ccc0b5b236f",
+      "pull_policy": "missing"
+    },
+    "restart_policy": "unless-stopped",
+    "envs": [
+      { "name": "PUID", "value": "568" },
+      { "name": "PGID", "value": "568" },
+      { "name": "NODE_ENV", "value": "production" },
+      { "name": "PORT", "value": "3000" },
+      { "name": "PRUNERR_API_KEY", "value": "$RANDOM_STRING(48)" }
+    ],
+    "ports": [
+      {
+        "bind_mode": "published",
+        "port_number": "$PORT(30393)",
+        "container_port": 3000,
+        "protocol": "tcp",
+        "host_ips": []
+      }
+    ],
+    "portals": [
+      {
+        "name": "Web UI",
+        "scheme": "http",
+        "use_node_ip": true,
+        "host": "",
+        "port": "$PORT(30393)",
+        "path": "/"
+      }
+    ],
+    "storage": [
+      {
+        "type": "host_path",
+        "mount_path": "/app/data",
+        "host_path_config": { "path": "$LOCATION(ApplicationsPerformance)/prunerr/data" }
+      }
+    ],
+    "resources": {
+      "enable_resource_limits": true,
+      "limits": { "cpus": "$CPUS(25%, 1)", "memory": "$MEMORY(5%, 1024)" }
+    }
+  },
+  "hooks": [
+    {
+      "id": "connect-sonarr",
+      "title": "Connect to Sonarr",
+      "description": "Lets Prunerr find your shows in Sonarr and remove the ones your rules pick.",
+      "kind": "connect",
+      "conditions": [
+        { "role": "visibility", "type": "appInstalled", "app": "sonarr" },
+        { "role": "availability", "type": "appRunning", "app": "sonarr" },
+        { "role": "availability", "type": "appRunning", "app": "prunerr" }
+      ],
+      "rerun": "converge",
+      "copies": "each",
+      "script": "prunerr/connect.ts",
+      "entrypoint": "sonarr",
+      "timeout": 300,
+      "retries": 0
+    },
+    {
+      "id": "connect-radarr",
+      "title": "Connect to Radarr",
+      "description": "Lets Prunerr find your movies in Radarr and remove the ones your rules pick.",
+      "kind": "connect",
+      "conditions": [
+        { "role": "visibility", "type": "appInstalled", "app": "radarr" },
+        { "role": "availability", "type": "appRunning", "app": "radarr" },
+        { "role": "availability", "type": "appRunning", "app": "prunerr" }
+      ],
+      "rerun": "converge",
+      "copies": "each",
+      "script": "prunerr/connect.ts",
+      "entrypoint": "radarr",
+      "timeout": 300,
+      "retries": 0
+    },
+    {
+      "id": "connect-plex",
+      "title": "Connect to Plex",
+      "description": "Lets Prunerr read your Plex libraries and who watched what.",
+      "kind": "connect",
+      "conditions": [
+        { "role": "visibility", "type": "appInstalled", "app": "plex" },
+        { "role": "availability", "type": "appRunning", "app": "plex" },
+        { "role": "availability", "type": "appRunning", "app": "prunerr" }
+      ],
+      "rerun": "converge",
+      "script": "prunerr/connect.ts",
+      "entrypoint": "plex",
+      "timeout": 300,
+      "retries": 0
+    },
+    {
+      "id": "connect-jellyfin",
+      "title": "Connect to Jellyfin",
+      "description": "Lets Prunerr read your Jellyfin libraries and who watched what.",
+      "kind": "connect",
+      "conditions": [
+        { "role": "visibility", "type": "appInstalled", "app": "jellyfin" },
+        { "role": "availability", "type": "appRunning", "app": "jellyfin" },
+        { "role": "availability", "type": "appRunning", "app": "prunerr" }
+      ],
+      "rerun": "converge",
+      "script": "prunerr/connect.ts",
+      "entrypoint": "jellyfin",
+      "timeout": 600,
+      "retries": 0
+    },
+    {
+      "id": "connect-emby",
+      "title": "Connect to Emby",
+      "description": "Lets Prunerr read your Emby libraries and who watched what.",
+      "kind": "connect",
+      "conditions": [
+        { "role": "visibility", "type": "appInstalled", "app": "emby" },
+        { "role": "availability", "type": "appRunning", "app": "emby" },
+        { "role": "availability", "type": "appRunning", "app": "prunerr" }
+      ],
+      "rerun": "converge",
+      "script": "prunerr/connect.ts",
+      "entrypoint": "emby",
+      "timeout": 600,
+      "retries": 0
+    },
+    {
+      "id": "connect-seerr",
+      "title": "Connect to Seerr",
+      "description": "Lets Prunerr see who requested what, so rules can keep or clear requests.",
+      "kind": "connect",
+      "conditions": [
+        { "role": "visibility", "type": "appInstalled", "app": "seerr" },
+        { "role": "availability", "type": "appRunning", "app": "seerr" },
+        { "role": "availability", "type": "appRunning", "app": "prunerr" }
+      ],
+      "rerun": "converge",
+      "script": "prunerr/connect.ts",
+      "entrypoint": "seerr",
+      "timeout": 300,
+      "retries": 0
+    },
+    {
+      "id": "connect-tautulli",
+      "title": "Connect to Tautulli",
+      "description": "Lets Prunerr read Plex's full watch history from Tautulli.",
+      "kind": "connect",
+      "conditions": [
+        { "role": "visibility", "type": "appInstalled", "app": "tautulli" },
+        { "role": "availability", "type": "appRunning", "app": "tautulli" },
+        { "role": "availability", "type": "appRunning", "app": "prunerr" }
+      ],
+      "rerun": "converge",
+      "script": "prunerr/connect.ts",
+      "entrypoint": "tautulli",
+      "timeout": 300,
+      "retries": 0
+    }
+  ]
+}

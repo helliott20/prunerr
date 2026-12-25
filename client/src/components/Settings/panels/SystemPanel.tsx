@@ -366,7 +366,7 @@ export default function SystemPanel({ registerSection }: PanelProps) {
                 <ActionButton
                   tone="destructive"
                   onClick={() => setShowRegenerateConfirm(true)}
-                  disabled={apiKeyLoading}
+                  disabled={apiKeyLoading || apiKeyInfo?.fromEnv === true}
                 >
                   <RefreshCw
                     className={cn('h-3.5 w-3.5', apiKeyLoading && 'animate-spin motion-reduce:animate-none')}
@@ -377,10 +377,15 @@ export default function SystemPanel({ registerSection }: PanelProps) {
               </div>
 
               <p className="text-[11.5px] text-surface-400">
-                {t(
-                  'apiKey.regenerateHint',
-                  'Regenerating the key will invalidate the current one immediately.'
-                )}
+                {apiKeyInfo?.fromEnv
+                  ? t(
+                      'apiKey.fromEnvHint',
+                      'Set by the PRUNERR_API_KEY variable. Change it there to use a different key.'
+                    )
+                  : t(
+                      'apiKey.regenerateHint',
+                      'Regenerating the key will invalidate the current one immediately.'
+                    )}
               </p>
 
               <div className="flex flex-col gap-2 rounded-xl bg-surface-800/45 px-3.5 py-3">

@@ -646,6 +646,8 @@ export const scanApi = {
 // API Key types
 export interface ApiKeyInfo {
   apiKey: string;
+  /** Set by PRUNERR_API_KEY, so it can't be regenerated from the UI. */
+  fromEnv?: boolean;
 }
 
 // API Key APIs

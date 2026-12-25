@@ -61,9 +61,11 @@ three fields to the new version, then open a follow-up PR to
 - `x-casaos.updateAt: "<YYYY-MM-DD>"`
 
 The TrueNAS compose file at `packaging/truenas/docker-compose.yml` pins the
-same tag and must be bumped too. CI's "Packaging manifests" job
-(`scripts/check-pinned-tags.mjs`) fails when the two pins disagree or name an
-unpublished image.
+same tag and must be bumped too, and so does the HexOS install script at
+`packaging/hexos/prunerr.json` (tag plus digest, `metadata.version`, and a
+`script.version` bump; steps in `packaging/hexos/README.md`). CI's "Packaging
+manifests" job (`scripts/check-pinned-tags.mjs`) fails when the pins disagree,
+name an unpublished image, or the HexOS digest isn't the tag's.
 
 ## Related Repositories
 - **Main repo**: https://github.com/helliott20/prunerr
