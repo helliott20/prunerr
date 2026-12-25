@@ -235,6 +235,63 @@ describe('access without a password from the local network', () => {
   });
 });
 
+describe('choosing who needs the password', () => {
+  const status = async (headers = {}) => (await call('GET', '/api/auth/status', headers)).body.data!;
+  const save = (body: unknown) => call('PUT', '/api/auth/access', {}, body);
+  const custom = ['127.0.0.0/8', '192.168.1.0/24'];
+
+  beforeEach(() => getDatabase().exec('DELETE FROM auth_access'));
+
+  it('is asked once', async () => {
+    expect(await status()).toMatchObject({ choiceNeeded: true, usesEnv: false, envNeeded: [] });
+    await save({ mode: 'local', networks: DEFAULT_NETWORKS });
+    expect(await status()).toMatchObject({ choiceNeeded: false, envNeeded: [] });
+    expect(await status({ host: 'prunerr.example.com' })).not.toHaveProperty('choiceNeeded');
+  });
+
+  it('is not asked when the environment decides, which wins and locks it', async () => {
+    saveAccessRule({ mode: 'always', networks: DEFAULT_NETWORKS });
+    vi.stubEnv('PRUNERR_ASK_PASSWORD', 'outside');
+    vi.stubEnv('PRUNERR_LOCAL_NETWORKS', custom.join(', '));
+    expect(await status()).toMatchObject({
+      choiceNeeded: false,
+      access: { mode: 'local', networks: custom },
+      accessFromEnv: { mode: true, networks: true },
+    });
+    expect((await save({ mode: 'local', networks: DEFAULT_NETWORKS })).body.code).toBe('ACCESS_FROM_ENV');
+    expect((await save({ mode: 'always', networks: custom })).status).toBe(409);
+  });
+
+  it('can ask everywhere from the environment before there is a password', async () => {
+    vi.stubEnv('PRUNERR_ASK_PASSWORD', 'everywhere');
+    expect((await call('GET', '/api/thing')).status).toBe(401);
+    expect(await status()).toMatchObject({ authenticated: false, setupRequired: true });
+    await setUpAndSignIn();
+  });
+
+  it('reminds an install run from the environment until the variables are there', async () => {
+    vi.stubEnv('CONFIG_FROM_ENV', 'true');
+    expect(await status()).toMatchObject({ choiceNeeded: true, usesEnv: true, envNeeded: [] });
+    await save({ mode: 'local', networks: custom });
+    expect((await status())['envNeeded']).toEqual([
+      'PRUNERR_ASK_PASSWORD=outside',
+      `PRUNERR_LOCAL_NETWORKS=${custom.join(',')}`,
+    ]);
+    vi.stubEnv('PRUNERR_ASK_PASSWORD', 'outside');
+    expect((await status())['envNeeded']).toEqual([`PRUNERR_LOCAL_NETWORKS=${custom.join(',')}`]);
+    vi.stubEnv('PRUNERR_LOCAL_NETWORKS', custom.join(','));
+    expect((await status())['envNeeded']).toEqual([]);
+  });
+
+  it.each([
+    ['PRUNERR_ASK_PASSWORD', 'yes'],
+    ['PRUNERR_LOCAL_NETWORKS', '192.168.1.0/24, 0.0.0.0/0'],
+  ])('refuses to start with %s=%s', async (name, value) => {
+    vi.stubEnv(name, value);
+    await expect(initializeAuth()).rejects.toThrow(name);
+  });
+});
+
 describe('signing in', () => {
   it('sets a cookie scripts cannot read, marked Secure behind https', async () => {
     await setUpAndSignIn();

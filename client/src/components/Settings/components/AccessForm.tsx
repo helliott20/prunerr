@@ -16,6 +16,7 @@ export function AccessForm({ status }: { status: SignedInStatus }) {
   const { addToast } = useToast();
   const queryClient = useQueryClient();
   const { mode, networks } = status.access;
+  const fromEnv = status.accessFromEnv;
 
   const [text, setText] = useState(toText(networks));
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +54,11 @@ export function AccessForm({ status }: { status: SignedInStatus }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-[13.5px] font-medium text-surface-100">{t('access.label', 'Ask for the password')}</p>
-          {!status.passwordSet && (
+          {fromEnv.mode ? (
+            <p className="mt-0.5 text-[12.5px] leading-relaxed text-surface-400">
+              {t('access.fromEnv', 'Set by {{name}} on the container. Change it there.', { name: 'PRUNERR_ASK_PASSWORD' })}
+            </p>
+          ) : !status.passwordSet && (
             <p className="mt-0.5 text-[12.5px] leading-relaxed text-surface-400">
               {t('access.needsPassword', 'Create a password below to ask for it everywhere.')}
             </p>
@@ -65,8 +70,8 @@ export function AccessForm({ status }: { status: SignedInStatus }) {
           // Unsaved network edits stay in the field rather than going along.
           onChange={(next) => next !== mode && void save({ mode: next, networks })}
           options={[
-            { value: 'local', label: t('access.local', 'Outside my network') },
-            { value: 'always', label: t('access.always', 'Everywhere'), disabled: !status.passwordSet },
+            { value: 'local', label: t('access.local', 'Outside my network'), disabled: fromEnv.mode },
+            { value: 'always', label: t('access.always', 'Everywhere'), disabled: fromEnv.mode || !status.passwordSet },
           ]}
         />
       </div>
@@ -82,11 +87,17 @@ export function AccessForm({ status }: { status: SignedInStatus }) {
             value={text}
             onChange={(event) => setText(event.target.value)}
             rows={4}
+            readOnly={fromEnv.networks}
             spellCheck={false}
             autoCapitalize="none"
-            className="input min-h-[44px] w-full resize-y font-mono text-[13px] leading-relaxed"
+            className="input min-h-[44px] w-full resize-y font-mono text-[13px] leading-relaxed read-only:opacity-70"
           />
           <p id="local-networks-hint" className="text-[12.5px] leading-relaxed text-surface-400">
+            {fromEnv.networks && (
+              <>
+                {t('access.fromEnv', 'Set by {{name}} on the container. Change it there.', { name: 'PRUNERR_LOCAL_NETWORKS' })}{' '}
+              </>
+            )}
             {status.localAccess
               ? t('access.connectedLocal', 'This browser connects from {{address}}.', { address: status.clientAddress })
               : t(
@@ -108,7 +119,7 @@ export function AccessForm({ status }: { status: SignedInStatus }) {
         </p>
       )}
 
-      {mode === 'local' && (changed || !isDefault) && (
+      {mode === 'local' && !fromEnv.networks && (changed || !isDefault) && (
         <div className="flex flex-col gap-2 sm:flex-row">
           <Button type="submit" size="sm" disabled={!changed} isLoading={busy} className="min-h-[44px] w-full sm:w-auto">
             {t('access.save', 'Save networks')}

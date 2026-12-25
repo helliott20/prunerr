@@ -9,6 +9,14 @@ export interface AuthStatus {
   localAccess?: boolean;
   access?: { mode: 'local' | 'always'; networks: string[] };
   defaultNetworks?: string[];
+  /** Which parts of `access` the container's environment decides. */
+  accessFromEnv?: { mode: boolean; networks: boolean };
+  /** Nobody has chosen who needs the password yet. */
+  choiceNeeded?: boolean;
+  /** The install is run from environment variables. */
+  usesEnv?: boolean;
+  /** Variables to add so that the environment matches the saved choice. */
+  envNeeded?: string[];
   clientAddress?: string;
 }
 

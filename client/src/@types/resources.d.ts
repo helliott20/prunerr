@@ -81,6 +81,7 @@ export default interface Resources {
       "always": "Everywhere",
       "connectedLocal": "This browser connects from {{address}}.",
       "connectedOther": "This browser connects from {{address}} and still needs the password. A proxy, a public address or Docker hiding where it comes from can cause that.",
+      "fromEnv": "Set by {{name}} on the container. Change it there.",
       "label": "Ask for the password",
       "local": "Outside my network",
       "needsPassword": "Create a password below to ask for it everywhere.",
@@ -90,7 +91,23 @@ export default interface Resources {
       "saved": "Saved",
       "warning": "Anyone on these networks can delete media, change settings and see your service keys."
     },
+    "choice": {
+      "always": "Everyone",
+      "alwaysHint": "Every browser has to sign in, at home too.",
+      "body": "Prunerr can delete media, so people outside your network now have to sign in. You decide about your own network.",
+      "env": "You run Prunerr from environment variables, so add this to the container too. Your choice applies straight away, and Prunerr reminds you until the variable is there.",
+      "later": "You can change this in Settings > System.",
+      "laterPassword": "Create the password for outside, or change this, in Settings > System.",
+      "local": "Only people outside my network",
+      "localHint": "Devices on your network open Prunerr without one. They can delete media, change settings and see your service keys.",
+      "submit": "Continue",
+      "title": "Who needs a password?"
+    },
     "confirmPassword": "Repeat password",
+    "env": {
+      "label": "Environment setting missing",
+      "missing": "Who needs the password isn’t set in your container yet. Prunerr is using the choice saved here. Add this to the container and restart it:"
+    },
     "errors": {
       "alreadySetUp": "A password has already been set. Reload the page to sign in.",
       "invalidNetwork": "Use addresses or networks like 192.168.1.0/24, separated by commas.",
@@ -123,7 +140,7 @@ export default interface Resources {
       "signOutHint": "Signs out this browser only."
     },
     "setup": {
-      "body": "Prunerr can’t tell that you are on its local network, so it needs a password. Your library, rules and settings are unchanged.",
+      "body": "Prunerr needs a password before you can use it from here. Your library, rules and settings are unchanged.",
       "code": "Setup code",
       "codeHint": "Printed in the Prunerr container log when it starts.",
       "submit": "Create password",

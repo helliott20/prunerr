@@ -17,10 +17,14 @@ import {
 } from '../services/auth';
 import {
   DEFAULT_NETWORKS,
+  accessFromEnv,
   clientAddress,
+  envStillNeeded,
   getAccessRule,
+  isAccessChosen,
   parseNetworks,
   saveAccessRule,
+  usesEnv,
 } from '../services/localAccess';
 import {
   clearSessionCookie,
@@ -65,6 +69,7 @@ function signIn(req: Request, res: Response): void {
 router.get('/status', (req, res) => {
   const disabled = isAuthDisabled();
   const local = !disabled && isLetInLocally(req);
+  const env = accessFromEnv();
   const authenticated = disabled || local || hasValidSession(req, res);
   res.setHeader('Cache-Control', 'no-store');
   res.json({
@@ -79,7 +84,11 @@ router.get('/status', (req, res) => {
         passwordFromEnv: isPasswordFromEnv(),
         localAccess: local,
         access: getAccessRule(),
+        accessFromEnv: { mode: env.mode !== undefined, networks: env.networks !== undefined },
         defaultNetworks: DEFAULT_NETWORKS,
+        choiceNeeded: !disabled && !isAccessChosen(),
+        usesEnv: usesEnv(),
+        envNeeded: disabled ? [] : envStillNeeded(),
         clientAddress: clientAddress(req),
       }),
     },
@@ -170,6 +179,11 @@ router.put('/access', (req, res) => {
   const parsed = parseNetworks(networks);
   if ('invalid' in parsed) {
     fail(res, 400, 'INVALID_NETWORK', `Not a usable network: "${parsed.invalid}". Use a form like 192.168.1.0/24.`);
+    return;
+  }
+  const env = accessFromEnv();
+  if ((env.mode && env.mode !== mode) || (env.networks && env.networks.join() !== parsed.networks.join())) {
+    fail(res, 409, 'ACCESS_FROM_ENV', 'This is set by the environment. Change it there.');
     return;
   }
   saveAccessRule({ mode, networks: parsed.networks });

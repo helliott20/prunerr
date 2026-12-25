@@ -2,7 +2,8 @@ import { useCallback, useEffect, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/common/Button';
-import { AUTH_STATUS_KEY, SIGNED_OUT_EVENT, authApi } from '@/services/auth';
+import { AUTH_STATUS_KEY, SIGNED_OUT_EVENT, authApi, type SignedInStatus } from '@/services/auth';
+import { AccessChoice } from './AccessChoice';
 import { AuthScreen } from './AuthScreen';
 
 /** Renders the app once signed in, and the sign-in screen until then. */
@@ -34,7 +35,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const handleSignedIn = useCallback(() => refetch(), [refetch]);
 
   if (status) {
-    return signedIn ? <>{children}</> : <AuthScreen status={status} onSignedIn={handleSignedIn} />;
+    if (!signedIn) return <AuthScreen status={status} onSignedIn={handleSignedIn} />;
+    if (status.choiceNeeded) return <AccessChoice status={status as SignedInStatus} onDone={handleSignedIn} />;
+    return <>{children}</>;
   }
 
   return (

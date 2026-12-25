@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { getDatabase } from '../db';
 import logger from '../utils/logger';
+import { accessFromEnv, envStillNeeded, getAccessRule } from './localAccess';
 
 /**
  * The web UI login: one password, and the browser sessions it opens.
@@ -105,6 +106,12 @@ export async function initializeAuth(): Promise<void> {
     return;
   }
 
+  accessFromEnv(); // Refuse to start on a typo, rather than guess who gets in.
+  const missing = envStillNeeded();
+  if (missing.length > 0) {
+    logger.warn(`Who needs the password was chosen in Prunerr but isn't in the environment yet. Add: ${missing.join(' ')}`);
+  }
+
   const password = envPassword();
   if (password) {
     if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
@@ -117,8 +124,12 @@ export async function initializeAuth(): Promise<void> {
       logger.info('Password set from PRUNERR_PASSWORD');
     }
   } else if (!hasPassword()) {
-    logger.warn('No password set. Devices on your local network can use Prunerr without one.');
-    logger.warn(`To create one from anywhere else, use this setup code: ${getSetupCode()}`);
+    logger.warn(
+      getAccessRule().mode === 'local'
+        ? 'No password set. Devices on your local network can use Prunerr without one.'
+        : 'No password set, and PRUNERR_ASK_PASSWORD asks everyone for one.'
+    );
+    logger.warn(`Setup code, for creating the password without local access: ${getSetupCode()}`);
   }
 }
 

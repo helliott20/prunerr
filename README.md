@@ -85,12 +85,23 @@ manage connections in the UI. If you'd rather your compose file stayed the sourc
 of truth, add `-e CONFIG_FROM_ENV=true`: every service variable you set is then
 re-applied on each start and its fields in Settings are read-only.
 
-Devices on your local network can use Prunerr without a password. Anyone else has
-to sign in. **Settings → System** is where you create the password, choose which
-networks don't need it, or ask for it everywhere. Without a password yet, someone
-connecting from outside needs the setup code from the container log to create one.
-To choose the password yourself, or to reset a forgotten one, set
-`-e PRUNERR_PASSWORD=...` and restart. Scripts outside those networks use the API
+Prunerr always asks people outside your network for a password. The first time you
+open it, you choose whether to ask on your own network too. You can change that,
+the password and the list of networks in **Settings → System**, or set them on the
+container:
+
+| Variable | What it does |
+|----------|--------------|
+| `PRUNERR_ASK_PASSWORD` | `outside` (only people outside your network) or `everywhere` |
+| `PRUNERR_LOCAL_NETWORKS` | Networks that count as yours, e.g. `192.168.1.0/24,10.8.0.0/24`. Defaults to all private ranges |
+| `PRUNERR_PASSWORD` | The password. Also how you reset a forgotten one |
+
+A variable wins over Settings, which then shows it as read-only. If you use
+`CONFIG_FROM_ENV` or `PRUNERR_PASSWORD`, Prunerr applies what you choose on first
+open straight away, and shows a reminder until the variable is set too.
+
+Without a password yet, someone connecting from outside needs the setup code from
+the container log to create one. Scripts outside those networks use the API
 key from **Settings → System** in an `X-Api-Key` header.
 
 Prunerr also asks for the password on your own network when it can't tell where

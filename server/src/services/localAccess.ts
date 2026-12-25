@@ -3,6 +3,7 @@ import os from 'os';
 import { BlockList, isIP } from 'net';
 import type { Request } from 'express';
 import { getDatabase } from '../db';
+import { isConfigFromEnv } from './envSettings';
 
 /**
  * Who gets in without a password.
@@ -38,12 +39,66 @@ const MAX_NETWORKS = 50;
 // The saved rule
 // ---------------------------------------------------------------------------
 
-export function getAccessRule(): AccessRule {
+/** The rule chosen in the UI, or null when nobody has chosen yet. */
+function savedRule(): AccessRule | null {
   const row = getDatabase()
     .prepare<[], { mode: string; networks: string }>('SELECT mode, networks FROM auth_access WHERE id = 1')
     .get();
-  if (!row) return { mode: 'local', networks: DEFAULT_NETWORKS };
-  return { mode: row.mode === 'local' ? 'local' : 'always', networks: JSON.parse(row.networks) as string[] };
+  return row
+    ? { mode: row.mode === 'local' ? 'local' : 'always', networks: JSON.parse(row.networks) as string[] }
+    : null;
+}
+
+/** What each environment variable decides, if it is set. Throws when it makes no sense. */
+export function accessFromEnv(): Partial<AccessRule> {
+  const rule: Partial<AccessRule> = {};
+  const ask = process.env['PRUNERR_ASK_PASSWORD']?.trim().toLowerCase();
+  if (ask) {
+    if (ask !== 'outside' && ask !== 'everywhere') {
+      throw new Error('PRUNERR_ASK_PASSWORD must be "outside" or "everywhere"');
+    }
+    rule.mode = ask === 'outside' ? 'local' : 'always';
+  }
+  const networks = process.env['PRUNERR_LOCAL_NETWORKS']?.trim();
+  if (networks) {
+    const parsed = parseNetworks(networks.split(/[\s,]+/).filter(Boolean));
+    if ('invalid' in parsed) {
+      throw new Error(`PRUNERR_LOCAL_NETWORKS has an entry that isn't a usable network: "${parsed.invalid}"`);
+    }
+    rule.networks = parsed.networks;
+  }
+  return rule;
+}
+
+/** The rule in force: the environment first, then the UI, then the default. */
+export function getAccessRule(): AccessRule {
+  return { mode: 'local', networks: DEFAULT_NETWORKS, ...savedRule(), ...accessFromEnv() };
+}
+
+export function isAccessChosen(): boolean {
+  return accessFromEnv().mode !== undefined || savedRule() !== null;
+}
+
+/** Whether this install is run from environment variables rather than the UI. */
+export function usesEnv(): boolean {
+  return isConfigFromEnv() || Boolean(process.env['PRUNERR_PASSWORD']);
+}
+
+/**
+ * For such an install, the variables that would put a choice made in the UI
+ * into the environment. Prunerr can't change its own container, so it asks.
+ */
+export function envStillNeeded(): string[] {
+  const saved = savedRule();
+  if (!saved || !usesEnv()) return [];
+  const env = accessFromEnv();
+  const { mode, networks } = getAccessRule();
+  const lines: string[] = [];
+  if (!env.mode) lines.push(`PRUNERR_ASK_PASSWORD=${mode === 'always' ? 'everywhere' : 'outside'}`);
+  if (!env.networks && mode === 'local' && networks.join() !== DEFAULT_NETWORKS.join()) {
+    lines.push(`PRUNERR_LOCAL_NETWORKS=${networks.join(',')}`);
+  }
+  return lines;
 }
 
 export function saveAccessRule(rule: AccessRule): void {
