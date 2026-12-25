@@ -78,6 +78,7 @@ export default interface Resources {
   },
   "auth": {
     "access": {
+      "addTailscale": "Add Tailscale / Headscale",
       "always": "Everywhere",
       "connectedLocal": "This browser connects from {{address}}.",
       "connectedOther": "This browser connects from {{address}} and still needs the password. A proxy, a public address or Docker hiding where it comes from can cause that.",
@@ -85,11 +86,20 @@ export default interface Resources {
       "label": "Ask for the password",
       "local": "Outside my network",
       "needsPassword": "Create a password below to ask for it everywhere.",
-      "networks": "Networks that don’t need it",
+      "networks": "Networks and names that don’t need it",
       "reset": "Use all private networks",
       "save": "Save networks",
       "saved": "Saved",
       "warning": "Anyone on these networks can delete media, change settings and see your service keys."
+    },
+    "blocked": {
+      "add": "To get in from here without a password, add this to the networks in Settings > System:",
+      "env": "Or set PRUNERR_PASSWORD on the container, restart it and sign in here with that.",
+      "home": "Open Prunerr at home by its IP address and create a password in Settings > System.",
+      "name": "Prunerr doesn’t know the name {{name}} yet. Open it by its IP address instead, at home or over Tailscale.",
+      "restart": "Prunerr can only be set up from here in the first 15 minutes after it starts, so a stranger can’t claim it. Restart the container, then try again.",
+      "restartTitle": "Restart Prunerr",
+      "title": "Not set up for here yet"
     },
     "choice": {
       "always": "Everyone",
@@ -101,6 +111,8 @@ export default interface Resources {
       "local": "Only people outside my network",
       "localHint": "Devices on your network open Prunerr without one. They can delete media, change settings and see your service keys.",
       "submit": "Continue",
+      "tailscale": "I use Tailscale or Headscale",
+      "tailscaleHint": "Lets your devices there in without a password too.",
       "title": "Who needs a password?"
     },
     "confirmPassword": "Repeat password",
@@ -110,13 +122,13 @@ export default interface Resources {
     },
     "errors": {
       "alreadySetUp": "A password has already been set. Reload the page to sign in.",
-      "invalidNetwork": "Use addresses or networks like 192.168.1.0/24, separated by commas.",
+      "invalidNetwork": "Use networks like 192.168.1.0/24 or names like prunerr.example.com, separated by commas.",
       "mismatch": "The passwords do not match.",
+      "setupClosed": "Prunerr can’t be set up from here any more. Reload the page to see what to do.",
       "tooMany": "Too many attempts. Wait a few minutes and try again.",
       "tooShort": "Use at least {{min}} characters.",
       "unknown": "Something went wrong. Try again.",
       "unreachable": "Prunerr is not responding. Check that it is running.",
-      "wrongCode": "That setup code is wrong. Check the Prunerr container log.",
       "wrongPassword": "That password is wrong."
     },
     "hidePassword": "Hide password",
@@ -141,12 +153,21 @@ export default interface Resources {
     },
     "setup": {
       "body": "Prunerr needs a password before you can use it from here. Your library, rules and settings are unchanged.",
-      "code": "Setup code",
-      "codeHint": "Printed in the Prunerr container log when it starts.",
+      "passwordHint": "You sign in from here with it.",
       "submit": "Create password",
-      "title": "Create a password"
+      "title": "Create a password",
+      "trust": "Don’t ask for one here",
+      "trustBody": "Prunerr can delete media, so it asks people outside your network to sign in. Is this connection yours?"
     },
-    "showPassword": "Show password"
+    "showPassword": "Show password",
+    "trust": {
+      "allow": "Stop asking here",
+      "hidden": "Docker hides where this connection comes from, so anyone who reaches Prunerr the same way gets in too. Only choose this if Prunerr can’t be reached from the internet.",
+      "name": "Prunerr will also trust the name you opened it by.",
+      "network": "Every device on the same network as this one gets in.",
+      "tailscale": "Every device on your Tailscale or Headscale network gets in.",
+      "title": "This connection still needs the password"
+    }
   },
   "collections": {
     "backToCollections": "Back to Collections",
