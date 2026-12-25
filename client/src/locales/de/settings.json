@@ -19,6 +19,7 @@
     "confirmTitle": "API-Schlüssel neu generieren?",
     "copyToClipboard": "In die Zwischenablage kopieren",
     "description": "Erforderlich für den externen API-Zugriff (Skripte, nzb360 usw.). Die Web-Oberfläche benötigt ihn nicht.",
+    "fromEnvHint": "Durch die Variable PRUNERR_API_KEY festgelegt. Ändere sie dort, um einen anderen Schlüssel zu verwenden.",
     "hideKey": "Schlüssel ausblenden",
     "regenerate": "Neu generieren",
     "regenerateHint": "Beim Neugenerieren wird der aktuelle Schlüssel sofort ungültig.",

@@ -8,7 +8,8 @@ import type { ContextMount, HookContext, HookInputDeclaration } from "../_lib/ho
  * connect-radarr, each copy), a media server (connect-plex, connect-jellyfin, connect-emby), Seerr
  * (connect-seerr) and Tautulli (connect-tautulli). Every link finds the other app's address and key
  * itself, asks Prunerr to test them from its own container, and saves them in Prunerr's settings
- * with the same request its Settings page sends (PUT /api/settings).
+ * with the same request its Settings page sends (PUT /api/settings), signed with the API key the
+ * install script gives Prunerr (PRUNERR_API_KEY).
  *
  * Keys are read where each app keeps them: an *arr's config.xml, Plex's Preferences.xml, Seerr's
  * settings.json and Tautulli's config.ini. Jellyfin and Emby keep theirs in a database, so their
@@ -63,11 +64,50 @@ interface PrunerrSettings {
   envManaged?: string[];
 }
 
-/** One request to Prunerr. The web UI sends no key, and nor does this: Prunerr checks one only when sent. */
+/** An env entry anywhere in the app's values, as the chart nests them. */
+function findEnv(values: unknown, name: string): string | undefined {
+  if (Array.isArray(values)) {
+    for (const entry of values) {
+      const found = findEnv(entry, name);
+      if (found) return found;
+    }
+  } else if (values && typeof values === "object") {
+    const record = values as Record<string, unknown>;
+    if (record.name === name && typeof record.value === "string" && record.value) return record.value;
+    for (const value of Object.values(record)) {
+      const found = findEnv(value, name);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Prunerr's API key. The install script sets PRUNERR_API_KEY to a secret HexOS generates and keeps
+ * across updates, because Prunerr 1.11+ asks for a key from anything outside the local network, and
+ * HexOS can reach it through Docker's gateway, which doesn't count as local. Undefined on a box
+ * whose HexOS can't read app values, or an install from before the variable: the request then goes
+ * without one and works only where Prunerr counts HexOS as local.
+ */
+const apiKeys = new WeakMap<object, string | undefined>();
+async function prunerrKey(ctx: HookContext): Promise<string | undefined> {
+  if (apiKeys.has(ctx)) return apiKeys.get(ctx);
+  const values = typeof ctx.getAppValues === "function" ? await ctx.getAppValues().catch(() => undefined) : undefined;
+  const key = findEnv(values, "PRUNERR_API_KEY");
+  apiKeys.set(ctx, key);
+  return key;
+}
+
+/** One request to Prunerr's API, with its key when HexOS has one. */
 async function prunerr<T>(ctx: HookContext, path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  const key = await prunerrKey(ctx);
   const response = await fetch(`${ctx.baseUrl}/api${path}`, {
     method: init.method ?? "GET",
-    headers: { Accept: "application/json", ...(init.body === undefined ? {} : { "Content-Type": "application/json" }) },
+    headers: {
+      Accept: "application/json",
+      ...(key ? { "X-Api-Key": key } : {}),
+      ...(init.body === undefined ? {} : { "Content-Type": "application/json" }),
+    },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
     signal: AbortSignal.timeout(60_000),
   });
@@ -77,6 +117,10 @@ async function prunerr<T>(ctx: HookContext, path: string, init: { method?: strin
     body = text ? JSON.parse(text) : {};
   } catch {
     // Not Prunerr's JSON: reported below with the status
+  }
+  if (response.status === 401 && !key) {
+    // Prunerr wants a key and HexOS has none to give: an install from before the script set one
+    ctx.fail("Prunerr asked HexOS to sign in. Update Prunerr from HexOS so it gets an API key HexOS knows, then try again.");
   }
   if (!response.ok || body.success === false) {
     const reason = [body.error, body.details].filter(Boolean).join(" ") || `${response.status} ${text.slice(0, 200)}`;
@@ -91,6 +135,8 @@ async function waitForPrunerr(ctx: HookContext) {
   } catch {
     ctx.fail("Prunerr isn't answering yet. Try again once it has started.");
   }
+  // /api/health answers anyone; this makes a refused sign-in fail here, in its own words
+  await prunerr(ctx, "/settings");
 }
 
 const readSettings = (ctx: HookContext) => prunerr<PrunerrSettings>(ctx, "/settings");

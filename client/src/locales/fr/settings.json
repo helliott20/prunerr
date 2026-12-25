@@ -20,6 +20,7 @@
     "confirmTitle": "Régénérer la clé API ?",
     "copyToClipboard": "Copier dans le presse-papiers",
     "description": "Requise pour l'accès à l'API externe (scripts, nzb360, etc.). L'interface web n'en a pas besoin.",
+    "fromEnvHint": "Définie par la variable PRUNERR_API_KEY. Modifiez-la à cet endroit pour utiliser une autre clé.",
     "hideKey": "Masquer la clé",
     "regenerate": "Régénérer",
     "regenerateHint": "Régénérer la clé invalidera immédiatement la clé actuelle.",

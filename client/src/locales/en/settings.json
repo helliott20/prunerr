@@ -19,6 +19,7 @@
     "confirmTitle": "Regenerate API Key?",
     "copyToClipboard": "Copy to clipboard",
     "description": "Required for external API access (scripts, nzb360, etc.). The web UI does not need it.",
+    "fromEnvHint": "Set by the PRUNERR_API_KEY variable. Change it there to use a different key.",
     "hideKey": "Hide key",
     "regenerate": "Regenerate",
     "regenerateHint": "Regenerating the key will invalidate the current one immediately.",

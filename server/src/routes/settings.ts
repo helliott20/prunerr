@@ -550,6 +550,8 @@ router.get('/api-key', (_req: Request, res: Response) => {
       success: true,
       data: {
         apiKey,
+        // PRUNERR_API_KEY replaces the stored key, so the UI can't regenerate it.
+        fromEnv: Boolean(process.env['PRUNERR_API_KEY']),
       },
     });
   } catch (error) {
@@ -564,6 +566,15 @@ router.get('/api-key', (_req: Request, res: Response) => {
 // POST /api/settings/api-key/regenerate - Generate a new API key
 router.post('/api-key/regenerate', (_req: Request, res: Response) => {
   try {
+    // A new stored key would be ignored while the variable is set, and the
+    // UI would show a key that doesn't work.
+    if (process.env['PRUNERR_API_KEY']) {
+      res.status(409).json({
+        success: false,
+        error: 'The API key is set by the PRUNERR_API_KEY variable. Change it there.',
+      });
+      return;
+    }
     const newKey = crypto.randomBytes(32).toString('hex');
     settingsRepo.set({ key: 'api_key', value: newKey });
     clearApiKeyCache();

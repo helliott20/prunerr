@@ -20,6 +20,12 @@ catalog requires.
 - Runs `helliott20/prunerr` on port **30393** (HexOS moves it if that's taken),
   with its database in `ApplicationsPerformance/prunerr/data`, owned by the
   TrueNAS `apps` user (`PUID`/`PGID` 568).
+- Sets `PRUNERR_API_KEY` to a secret HexOS generates (`$RANDOM_STRING(48)`) and
+  keeps across updates. Prunerr 1.11+ asks for a key from anything outside the
+  local network, and HexOS can reach it through Docker's gateway, which doesn't
+  count as local, so the links read this key from the app's values and send it.
+  Prunerr's Settings shows the key as set by the variable and turns off
+  Regenerate.
 - Offers **Works with** links for Sonarr, Radarr, Plex, Jellyfin, Emby, Seerr
   and Tautulli. HexOS shows them as pairings when either app is installed, on
   Prunerr's Connections tab, and in the install picker.
@@ -29,7 +35,7 @@ catalog requires.
 Every link reads the other app's address and key itself, asks Prunerr to test
 them from its own container (`POST /api/settings/test/:service`), then saves
 them with the same request the Settings page sends (`PUT /api/settings`) and
-reads them back.
+reads them back. Every call to Prunerr carries its `X-Api-Key`.
 
 | Link | Where the key comes from |
 |---|---|
@@ -62,8 +68,9 @@ and run each link from Prunerr's Connections tab.
 
 What has been checked from this repo:
 
-- Every link was run against a real Prunerr build, with fake Sonarr (two
-  copies), Radarr, Plex, Jellyfin, Emby, Seerr and Tautulli: first runs,
+- Every link was run against a real Prunerr 1.11 build with local access
+  switched off (`PRUNERR_LOCAL_NETWORKS` set to a network the test wasn't on),
+  so only the API key got it in, with fake Sonarr (two copies), Radarr, Plex, Jellyfin, Emby, Seerr and Tautulli: first runs,
   reruns, a second Sonarr copy, a wrong Jellyfin password, and switching
   media servers (accepted, declined, and skipped).
 - `connect.ts` type-checks against the catalog's `_lib/hook_context.ts`.
