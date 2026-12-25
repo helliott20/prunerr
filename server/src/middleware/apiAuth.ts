@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import settingsRepo from '../db/repositories/settings';
 import logger from '../utils/logger';
 import { SESSION_TTL_MS, checkSession, isAuthDisabled, safeEqual } from '../services/auth';
+import { hasLocalAccess } from '../services/localAccess';
 
 const API_KEY_SETTING = 'api_key';
 
@@ -128,10 +129,24 @@ export function hasValidSession(req: Request, res: Response): boolean {
 }
 
 /**
+ * Whether this request may skip the password because of where it came from.
+ * No cookie is involved, so reads have to come from Prunerr's own pages too.
+ */
+export function isLetInLocally(req: Request): boolean {
+  return !isFromAnotherSite(req) && hasLocalAccess(req);
+}
+
+/** Whether a request without an API key has full access. */
+export function isSignedIn(req: Request, res: Response): boolean {
+  return isAuthDisabled() || hasValidSession(req, res) || isLetInLocally(req);
+}
+
+/**
  * Authentication for every /api route.
  *
  * - Scripts and other apps send the API key in X-Api-Key.
  * - The web UI has a session cookie from signing in.
+ * - Devices on the local network need neither, unless that is switched off.
  * - AUTH_DISABLED=true skips both, for installs behind a login proxy.
  *
  * Everything else gets a 401. Without an API key, a request that changes
@@ -155,7 +170,7 @@ export function apiAuthMiddleware(req: Request, res: Response, next: NextFunctio
     return;
   }
 
-  if (PUBLIC_PATHS.has(req.path) || isAuthDisabled() || hasValidSession(req, res)) {
+  if (PUBLIC_PATHS.has(req.path) || isSignedIn(req, res)) {
     next();
     return;
   }

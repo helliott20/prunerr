@@ -336,7 +336,7 @@
     }
   },
   "password": {
-    "description": "Waarmee je inlogt bij Prunerr."
+    "description": "Wie bij Prunerr moet inloggen, en waarmee."
   },
   "plexSync": {
     "hourlyHint": "De synchronisatie wordt op deze minuut na elk uur uitgevoerd",

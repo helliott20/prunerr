@@ -1,10 +1,18 @@
 export interface AuthStatus {
   authDisabled: boolean;
   setupRequired: boolean;
-  setupCodeRequired: boolean;
   authenticated: boolean;
-  passwordFromEnv: boolean;
+  /** The rest is only sent to someone who is already in. */
+  passwordSet?: boolean;
+  passwordFromEnv?: boolean;
+  /** Let in without the password because of the network this browser is on. */
+  localAccess?: boolean;
+  access?: { mode: 'local' | 'always'; networks: string[] };
+  defaultNetworks?: string[];
+  clientAddress?: string;
 }
+
+export type SignedInStatus = Required<AuthStatus>;
 
 /** Carries the server's error code, so the UI can show a translated message. */
 export class AuthError extends Error {
@@ -42,6 +50,7 @@ export const authApi = {
   logout: () => request<void>('POST', 'logout'),
   changePassword: (currentPassword: string, newPassword: string) =>
     request<void>('PUT', 'password', { currentPassword, newPassword }),
+  setAccess: (access: SignedInStatus['access']) => request<void>('PUT', 'access', access),
 };
 
 export const AUTH_STATUS_KEY = ['auth-status'] as const;

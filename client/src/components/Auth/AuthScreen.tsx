@@ -39,7 +39,7 @@ export function AuthScreen({ status, onSignedIn }: AuthScreenProps) {
     setBusy(true);
     setError(null);
     try {
-      if (setup) await authApi.setup(password, status.setupCodeRequired ? code : undefined);
+      if (setup) await authApi.setup(password, code);
       else await authApi.login(password);
       await onSignedIn();
     } catch (err) {
@@ -73,7 +73,7 @@ export function AuthScreen({ status, onSignedIn }: AuthScreenProps) {
           <p className="mb-5 text-sm leading-relaxed text-surface-300">
             {t(
               'setup.body',
-              'Prunerr can delete media, so it now needs a password. Your library, rules and settings are unchanged.'
+              'Prunerr can’t tell that you are on its local network, so it needs a password. Your library, rules and settings are unchanged.'
             )}
           </p>
         )}
@@ -82,7 +82,7 @@ export function AuthScreen({ status, onSignedIn }: AuthScreenProps) {
           {/* Gives password managers something to file the password under. */}
           <input type="text" name="username" autoComplete="username" value="prunerr" readOnly hidden />
 
-          {setup && status.setupCodeRequired && (
+          {setup && (
             <div className="space-y-2">
               <Input
                 id="setup-code"
@@ -108,7 +108,7 @@ export function AuthScreen({ status, onSignedIn }: AuthScreenProps) {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             autoComplete={setup ? 'new-password' : 'current-password'}
-            autoFocus={!(setup && status.setupCodeRequired)}
+            autoFocus={!setup}
             required
           />
 

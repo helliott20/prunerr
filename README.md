@@ -85,11 +85,26 @@ manage connections in the UI. If you'd rather your compose file stayed the sourc
 of truth, add `-e CONFIG_FROM_ENV=true`: every service variable you set is then
 re-applied on each start and its fields in Settings are read-only.
 
-The first time you open Prunerr it asks you to create a password. If you open it
-through a public address it also asks for a setup code, which is in the container
-log. To choose the password yourself, or to reset a forgotten one, set
-`-e PRUNERR_PASSWORD=...` and restart. Scripts and other apps use the API key from
-**Settings → System** in an `X-Api-Key` header.
+Devices on your local network can use Prunerr without a password. Anyone else has
+to sign in. **Settings → System** is where you create the password, choose which
+networks don't need it, or ask for it everywhere. Without a password yet, someone
+connecting from outside needs the setup code from the container log to create one.
+To choose the password yourself, or to reset a forgotten one, set
+`-e PRUNERR_PASSWORD=...` and restart. Scripts outside those networks use the API
+key from **Settings → System** in an `X-Api-Key` header.
+
+Prunerr also asks for the password on your own network when it can't tell where
+you are:
+
+- You open it by a public domain name, even one that points to a local address.
+- Docker hides your address, as Docker Desktop does. If nothing outside your
+  network can reach Prunerr, you can add the address shown in Settings to the list.
+- You use Tailscale. Add `100.64.0.0/10` to the list and open Prunerr by its
+  Tailscale IP or short machine name.
+
+A reverse proxy or tunnel must pass on the visitor's address (`X-Forwarded-For`),
+which most do but a bare nginx `proxy_pass` does not. Without it, visitors from the
+internet can look local, so choose **Everywhere** if you aren't sure.
 
 If a reverse proxy already handles login (Authelia, Authentik, Cloudflare Access),
 `-e AUTH_DISABLED=true` turns Prunerr's own sign-in off. Anyone who can reach the

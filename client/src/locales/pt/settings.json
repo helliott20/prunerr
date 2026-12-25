@@ -338,7 +338,7 @@
     }
   },
   "password": {
-    "description": "Aquela com que inicia sessão no Prunerr."
+    "description": "Quem tem de iniciar sessão no Prunerr, e com quê."
   },
   "plexSync": {
     "hourlyHint": "A sincronização será executada neste minuto de cada hora",

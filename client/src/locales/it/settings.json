@@ -338,7 +338,7 @@
     }
   },
   "password": {
-    "description": "Quella con cui accedi a Prunerr."
+    "description": "Chi deve accedere a Prunerr, e con cosa."
   },
   "plexSync": {
     "hourlyHint": "La sincronizzazione verrà eseguita a questo minuto di ogni ora",

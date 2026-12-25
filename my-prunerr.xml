@@ -47,7 +47,7 @@ All service connections are configured through the web UI — no config files ne
 
     <Config Name="PGID" Target="PGID" Default="100" Description="Group ID for file permissions" Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
 
-    <Config Name="Password" Target="PRUNERR_PASSWORD" Default="" Description="Optional. Prunerr asks you to create a password the first time you open it. Set one here to choose it yourself or to reset a forgotten one (at least 8 characters)." Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
+    <Config Name="Password" Target="PRUNERR_PASSWORD" Default="" Description="Optional. Asked for when you open Prunerr from outside your local network, and normally created in Settings. Set one here to choose it yourself or to reset a forgotten one (at least 8 characters)." Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
 
     <Config Name="Turn off sign-in" Target="AUTH_DISABLED" Default="" Description="Set to true only if a reverse proxy in front of Prunerr already handles login. Anyone who can reach the port directly then has full control of Prunerr. Leave empty to keep sign-in on." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
 

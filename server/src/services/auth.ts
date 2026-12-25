@@ -1,5 +1,4 @@
 import crypto from 'crypto';
-import { isIP } from 'net';
 import { getDatabase } from '../db';
 import logger from '../utils/logger';
 
@@ -118,8 +117,8 @@ export async function initializeAuth(): Promise<void> {
       logger.info('Password set from PRUNERR_PASSWORD');
     }
   } else if (!hasPassword()) {
-    logger.warn('No password set yet. Open Prunerr in your browser to create one.');
-    logger.warn(`If Prunerr asks for a setup code, use: ${getSetupCode()}`);
+    logger.warn('No password set. Devices on your local network can use Prunerr without one.');
+    logger.warn(`To create one from anywhere else, use this setup code: ${getSetupCode()}`);
   }
 }
 
@@ -137,41 +136,6 @@ export function getSetupCode(): string {
 
 export function setupCodeMatches(provided: unknown): boolean {
   return typeof provided === 'string' && safeEqual(provided.trim().toLowerCase(), getSetupCode());
-}
-
-function isPrivateIp(address: string): boolean {
-  if (isIP(address) === 4) {
-    const [a = 0, b = 0] = address.split('.').map(Number);
-    return (
-      a === 10 ||
-      a === 127 ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) ||
-      (a === 169 && b === 254) ||
-      (a === 100 && b >= 64 && b <= 127) // CGNAT range, used by Tailscale
-    );
-  }
-  return /^(::1$|f[cd]|fe[89ab])/i.test(address);
-}
-
-const LOCAL_SUFFIXES = ['.local', '.localhost', '.lan', '.home', '.internal', '.home.arpa'];
-
-/**
- * Whether setup needs the code from the log. It does unless the browser is
- * on a name that only means something on a private network. Otherwise a
- * stranger could claim an install that is reachable from the internet, and a
- * website could point its own domain at a LAN address (DNS rebinding) and
- * claim one that isn't.
- */
-export function setupNeedsCode(hostHeader: string | undefined): boolean {
-  let host: string;
-  try {
-    host = new URL(`http://${hostHeader ?? ''}`).hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '');
-  } catch {
-    return true;
-  }
-  if (isIP(host)) return !isPrivateIp(host);
-  return host.includes('.') && !LOCAL_SUFFIXES.some((suffix) => host.endsWith(suffix));
 }
 
 // ---------------------------------------------------------------------------

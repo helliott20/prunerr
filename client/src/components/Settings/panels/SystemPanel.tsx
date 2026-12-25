@@ -298,7 +298,7 @@ export default function SystemPanel({ registerSection }: PanelProps) {
         id="password"
         register={registerSection}
         title={t('nav.sub.password', 'Password')}
-        description={t('password.description', 'What you sign in to Prunerr with.')}
+        description={t('password.description', 'Who has to sign in to Prunerr, and with what.')}
       >
         <PasswordCard />
       </PanelSection>

@@ -580,6 +580,19 @@ const migrations: Migration[] = [
       );
     `,
   },
+  {
+    // Which networks may use Prunerr without the password. No row means the
+    // default. Kept with the login for the same reason.
+    version: 32,
+    name: 'add_auth_access_table',
+    up: `
+      CREATE TABLE IF NOT EXISTS auth_access (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        mode TEXT NOT NULL,
+        networks TEXT NOT NULL
+      );
+    `,
+  },
 ];
 
 // Schema version tracking table

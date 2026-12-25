@@ -13,12 +13,19 @@ import {
   registerAttempt,
   replacePassword,
   setupCodeMatches,
-  setupNeedsCode,
   verifyPassword,
 } from '../services/auth';
 import {
+  DEFAULT_NETWORKS,
+  clientAddress,
+  getAccessRule,
+  parseNetworks,
+  saveAccessRule,
+} from '../services/localAccess';
+import {
   clearSessionCookie,
   hasValidSession,
+  isLetInLocally,
   readSessionCookie,
   setSessionCookie,
 } from '../middleware/apiAuth';
@@ -57,21 +64,30 @@ function signIn(req: Request, res: Response): void {
 // GET /api/auth/status - What the web UI should show: setup, login or the app
 router.get('/status', (req, res) => {
   const disabled = isAuthDisabled();
-  const setupRequired = !disabled && !hasPassword();
+  const local = !disabled && isLetInLocally(req);
+  const authenticated = disabled || local || hasValidSession(req, res);
   res.setHeader('Cache-Control', 'no-store');
   res.json({
     success: true,
     data: {
       authDisabled: disabled,
-      setupRequired,
-      setupCodeRequired: setupRequired && setupNeedsCode(req.headers.host),
-      authenticated: disabled || hasValidSession(req, res),
-      passwordFromEnv: isPasswordFromEnv(),
+      authenticated,
+      setupRequired: !authenticated && !hasPassword(),
+      // How the login is set up is only for those already in.
+      ...(authenticated && {
+        passwordSet: hasPassword(),
+        passwordFromEnv: isPasswordFromEnv(),
+        localAccess: local,
+        access: getAccessRule(),
+        defaultNetworks: DEFAULT_NETWORKS,
+        clientAddress: clientAddress(req),
+      }),
     },
   });
 });
 
-// POST /api/auth/setup - Create the first password
+// POST /api/auth/setup - Create the first password. Whoever isn't let in by the
+// local network rule has to prove they run the server, with the code in its log.
 router.post('/setup', async (req, res) => {
   const { password, code } = req.body ?? {};
   if (hasPassword()) {
@@ -79,7 +95,7 @@ router.post('/setup', async (req, res) => {
     return;
   }
   if (isRateLimited(req, res)) return;
-  if (setupNeedsCode(req.headers.host) && !setupCodeMatches(code)) {
+  if (!isLetInLocally(req) && !setupCodeMatches(code)) {
     fail(res, 403, 'INVALID_SETUP_CODE', 'That setup code is wrong. It is in the Prunerr container log.');
     return;
   }
@@ -138,6 +154,27 @@ router.put('/password', async (req, res) => {
   await replacePassword(newPassword);
   logger.info('Password changed');
   signIn(req, res);
+});
+
+// PUT /api/auth/access - Who is asked for the password
+router.put('/access', (req, res) => {
+  const { mode, networks } = req.body ?? {};
+  if (mode !== 'local' && mode !== 'always') {
+    fail(res, 400, 'INVALID_MODE', 'mode must be "local" or "always".');
+    return;
+  }
+  if (mode === 'always' && !hasPassword()) {
+    fail(res, 409, 'PASSWORD_NEEDED', 'Create a password first.');
+    return;
+  }
+  const parsed = parseNetworks(networks);
+  if ('invalid' in parsed) {
+    fail(res, 400, 'INVALID_NETWORK', `Not a usable network: "${parsed.invalid}". Use a form like 192.168.1.0/24.`);
+    return;
+  }
+  saveAccessRule({ mode, networks: parsed.networks });
+  logger.info(`Password now asked ${mode === 'always' ? 'everywhere' : `outside ${parsed.networks.join(', ')}`} (changed from ${req.ip})`);
+  res.json({ success: true });
 });
 
 export default router;

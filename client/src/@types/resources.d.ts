@@ -77,9 +77,23 @@ export default interface Resources {
     }
   },
   "auth": {
+    "access": {
+      "always": "Everywhere",
+      "connectedLocal": "This browser connects from {{address}}.",
+      "connectedOther": "This browser connects from {{address}} and still needs the password. A proxy, a public address or Docker hiding where it comes from can cause that.",
+      "label": "Ask for the password",
+      "local": "Outside my network",
+      "needsPassword": "Create a password below to ask for it everywhere.",
+      "networks": "Networks that don’t need it",
+      "reset": "Use all private networks",
+      "save": "Save networks",
+      "saved": "Saved",
+      "warning": "Anyone on these networks can delete media, change settings and see your service keys."
+    },
     "confirmPassword": "Repeat password",
     "errors": {
       "alreadySetUp": "A password has already been set. Reload the page to sign in.",
+      "invalidNetwork": "Use addresses or networks like 192.168.1.0/24, separated by commas.",
       "mismatch": "The passwords do not match.",
       "tooMany": "Too many attempts. Wait a few minutes and try again.",
       "tooShort": "Use at least {{min}} characters.",
@@ -100,6 +114,7 @@ export default interface Resources {
       "change": "Change password",
       "changed": "Password changed",
       "changedHint": "Every other browser has been signed out.",
+      "created": "Password created",
       "current": "Current password",
       "disabled": "Sign-in is turned off for this container by AUTH_DISABLED. Anyone who can reach Prunerr has full control of it.",
       "fromEnv": "The password is set by PRUNERR_PASSWORD on the container. Change it there.",
@@ -108,7 +123,7 @@ export default interface Resources {
       "signOutHint": "Signs out this browser only."
     },
     "setup": {
-      "body": "Prunerr can delete media, so it now needs a password. Your library, rules and settings are unchanged.",
+      "body": "Prunerr can’t tell that you are on its local network, so it needs a password. Your library, rules and settings are unchanged.",
       "code": "Setup code",
       "codeHint": "Printed in the Prunerr container log when it starts.",
       "submit": "Create password",
@@ -2027,7 +2042,7 @@ export default interface Resources {
       }
     },
     "password": {
-      "description": "What you sign in to Prunerr with."
+      "description": "Who has to sign in to Prunerr, and with what."
     },
     "plexSync": {
       "hourlyHint": "Sync will run at this minute past each hour",

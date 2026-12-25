@@ -62,7 +62,7 @@ export function snapshotDatabase(db: Database.Database, destination: string): vo
 }
 
 /** The login belongs to this install, so backups neither carry nor replace it. */
-const LOGIN_TABLES = new Set(['auth_password', 'auth_sessions']);
+const LOGIN_TABLES = new Set(['auth_password', 'auth_sessions', 'auth_access']);
 
 /** Snapshot the running database to `destination`, without the login. */
 export function createBackup(destination: string): void {

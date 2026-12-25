@@ -8,7 +8,7 @@ Prunerr integrates with Home Assistant three ways, no custom component required:
 
 Together these let HA be your notification layer (TTS on speakers, phone push, dashboard cards) and react to disk-pressure events — reaching people on the devices they actually use.
 
-> **Auth:** All `/api/*` routes need an `X-Api-Key` header, and answer 401 without it. Find/regenerate the key under **Settings → System → API key** in Prunerr. The web UI uses its own sign-in instead. Replace `http://prunerr.local:3000` and `YOUR_API_KEY` below with your values.
+> **Auth:** Send an `X-Api-Key` header with every `/api/*` request. Without it, Prunerr answers 401 unless the request comes from a network allowed in without a password. Find/regenerate the key under **Settings → System → API key** in Prunerr. The web UI uses its own sign-in instead. Replace `http://prunerr.local:3000` and `YOUR_API_KEY` below with your values.
 
 ---
 

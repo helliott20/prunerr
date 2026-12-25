@@ -26,8 +26,8 @@ import {
   createSession,
   getSetupCode,
   initializeAuth,
-  setupNeedsCode,
 } from '../../services/auth';
+import { DEFAULT_NETWORKS, saveAccessRule } from '../../services/localAccess';
 import authRouter from '../auth';
 
 const PASSWORD = 'correct horse';
@@ -57,7 +57,7 @@ function call(method: string, path: string, headers: Record<string, string> = {}
 }
 
 async function setUpAndSignIn(): Promise<string> {
-  const res = await call('POST', '/api/auth/setup', {}, { password: PASSWORD });
+  const res = await call('POST', '/api/auth/setup', {}, { password: PASSWORD, code: getSetupCode() });
   expect(res.status).toBe(200);
   return cookieFrom(res);
 }
@@ -77,7 +77,9 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  getDatabase().exec('DELETE FROM auth_password; DELETE FROM auth_sessions;');
+  getDatabase().exec('DELETE FROM auth_password; DELETE FROM auth_sessions; DELETE FROM auth_access;');
+  // These tests connect from 127.0.0.1, which the default rule lets in.
+  saveAccessRule({ mode: 'always', networks: DEFAULT_NETWORKS });
   clearAttempts('127.0.0.1');
 });
 
@@ -156,47 +158,80 @@ describe('requests from other websites', () => {
 describe('setup', () => {
   it('works once', async () => {
     await setUpAndSignIn();
-    const again = await call('POST', '/api/auth/setup', {}, { password: 'another password' });
+    const again = await call('POST', '/api/auth/setup', {}, { password: 'another password', code: getSetupCode() });
     expect(again.body.code).toBe('ALREADY_SET_UP');
   });
 
   it('lets only one of two simultaneous requests win', async () => {
     const results = await Promise.all(
-      ['first password', 'second password'].map((password) => call('POST', '/api/auth/setup', {}, { password }))
+      ['first password', 'second password'].map((password) => call('POST', '/api/auth/setup', {}, { password, code: getSetupCode() }))
     );
     expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
   });
 
   it('refuses a short password', async () => {
-    expect((await call('POST', '/api/auth/setup', {}, { password: 'short' })).body.code).toBe('INVALID_PASSWORD');
+    expect((await call('POST', '/api/auth/setup', {}, { password: 'short', code: getSetupCode() })).body.code).toBe('INVALID_PASSWORD');
   });
 
-  it('asks for the code from the log on a public address', async () => {
-    const host = { host: 'prunerr.example.com' };
-    expect((await call('GET', '/api/auth/status', host)).body.data).toMatchObject({ setupCodeRequired: true });
-    expect((await call('POST', '/api/auth/setup', host, { password: PASSWORD })).body.code).toBe('INVALID_SETUP_CODE');
-    expect((await call('POST', '/api/auth/setup', host, { password: PASSWORD, code: getSetupCode() })).status).toBe(200);
+  it('asks anyone not let in already for the code from the log', async () => {
+    expect((await call('GET', '/api/auth/status')).body.data).toEqual({
+      authDisabled: false,
+      authenticated: false,
+      setupRequired: true,
+    });
+    expect((await call('POST', '/api/auth/setup', {}, { password: PASSWORD })).body.code).toBe('INVALID_SETUP_CODE');
+    await setUpAndSignIn();
+  });
+});
+
+describe('access without a password from the local network', () => {
+  const PUBLIC_HOST = { host: 'prunerr.example.com' };
+  const saveAccess = (body: unknown, headers = {}) => call('PUT', '/api/auth/access', headers, body);
+
+  beforeEach(() => getDatabase().exec('DELETE FROM auth_access'));
+
+  it('is on by default, and asks everyone else', async () => {
+    expect((await call('POST', '/api/thing')).status).toBe(200);
+    expect((await call('GET', '/api/auth/status')).body.data).toMatchObject({
+      authenticated: true,
+      setupRequired: false,
+      passwordSet: false,
+      localAccess: true,
+      clientAddress: '127.0.0.1',
+    });
+    expect((await call('GET', '/api/thing', PUBLIC_HOST)).status).toBe(401);
+    expect((await call('GET', '/api/thing', { 'x-forwarded-for': '203.0.113.9' })).status).toBe(401);
   });
 
-  it.each([
-    ['192.168.1.5:3000', false],
-    ['10.0.0.2', false],
-    ['172.20.0.3:3000', false],
-    ['100.101.102.103:3000', false],
-    ['[::1]:3000', false],
-    ['[fd00::1]:3000', false],
-    ['localhost:3000', false],
-    ['tower:3000', false],
-    ['tower.local:3000', false],
-    ['8.8.8.8:3000', true],
-    ['172.32.0.1', true],
-    ['[2001:db8::1]:3000', true],
-    ['prunerr.example.com', true],
-    ['192.168.1.5.evil.example', true],
-    ['', true],
-    [undefined, true],
-  ])('%s needs a code: %s', (host, expected) => {
-    expect(setupNeedsCode(host)).toBe(expected);
+  it('is not for pages from other websites, not even to read', async () => {
+    expect((await call('GET', '/api/thing', { origin: 'http://127.0.0.1:1' })).status).toBe(401);
+    expect((await call('GET', '/api/thing', { 'sec-fetch-site': 'cross-site' })).status).toBe(401);
+    expect((await call('POST', '/api/thing', { origin: 'https://evil.example' })).status).toBe(403);
+    // DNS rebinding: the page's own domain now points here, so Origin and Host agree.
+    const rebound = { host: 'evil.example', origin: 'http://evil.example' };
+    expect((await call('GET', '/api/thing', rebound)).status).toBe(401);
+    expect((await call('POST', '/api/thing', rebound)).status).toBe(401);
+  });
+
+  it('creates the first password without the code', async () => {
+    expect((await call('POST', '/api/auth/setup', PUBLIC_HOST, { password: PASSWORD })).body.code).toBe('INVALID_SETUP_CODE');
+    expect((await call('POST', '/api/auth/setup', {}, { password: PASSWORD })).status).toBe(200);
+    expect((await call('POST', '/api/auth/login', PUBLIC_HOST, { password: PASSWORD })).status).toBe(200);
+  });
+
+  it('can be switched off once there is a password', async () => {
+    const always = { mode: 'always', networks: DEFAULT_NETWORKS };
+    expect((await saveAccess(always)).body.code).toBe('PASSWORD_NEEDED');
+    await call('POST', '/api/auth/setup', {}, { password: PASSWORD });
+    expect((await saveAccess(always)).status).toBe(200);
+    expect((await call('GET', '/api/thing')).status).toBe(401);
+  });
+
+  it('can be limited to some networks', async () => {
+    expect((await saveAccess({ mode: 'local', networks: ['0.0.0.0/0'] })).body.code).toBe('INVALID_NETWORK');
+    expect((await saveAccess({ mode: 'local', networks: ['192.168.1.0/24'] })).status).toBe(200);
+    expect((await call('GET', '/api/thing')).status).toBe(401);
+    expect((await saveAccess({ mode: 'local', networks: DEFAULT_NETWORKS })).status).toBe(401);
   });
 });
 

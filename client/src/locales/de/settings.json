@@ -336,7 +336,7 @@
     }
   },
   "password": {
-    "description": "Damit meldest du dich bei Prunerr an."
+    "description": "Wer sich bei Prunerr anmelden muss und womit."
   },
   "plexSync": {
     "hourlyHint": "Die Synchronisierung läuft zu dieser Minute nach jeder vollen Stunde",
