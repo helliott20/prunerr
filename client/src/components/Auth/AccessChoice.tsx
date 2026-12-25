@@ -5,6 +5,7 @@ import { MIN_PASSWORD_LENGTH, authApi, type SignedInStatus } from '@/services/au
 import { AuthCard } from './AuthCard';
 import { ChoiceCard } from './ChoiceCard';
 import { EnvLines } from './EnvLines';
+import { PasswordForm } from './PasswordForm';
 import { PasswordInput } from './PasswordInput';
 import { authErrorMessage } from './authErrors';
 
@@ -20,7 +21,7 @@ export function AccessChoice({ status, onDone }: { status: SignedInStatus; onDon
   const [busy, setBusy] = useState(false);
   // Kept apart from the status, in case saving the choice fails after this.
   const [created, setCreated] = useState(status.passwordSet);
-  const [tailscale, setTailscale] = useState(status.trust?.kinds.includes('tailscale') ?? false);
+  const [tailscale, setTailscale] = useState(false);
   const canAddTailscale =
     !status.accessFromEnv.networks &&
     !status.tailscaleNetworks.every((network) => status.access.networks.includes(network));
@@ -75,8 +76,7 @@ export function AccessChoice({ status, onDone }: { status: SignedInStatus; onDon
 
   return (
     <AuthCard title={t('choice.title', 'Who needs a password?')}>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <input type="text" name="username" autoComplete="username" value="prunerr" readOnly hidden />
+      <PasswordForm id="choose-access" onSubmit={handleSubmit} className="space-y-4">
         <fieldset className="space-y-3">
           <legend className="mb-4 text-sm leading-relaxed text-surface-300">
             {t('choice.body', 'Prunerr can delete media, so people outside your network now have to sign in. You decide about your own network.')}
@@ -117,26 +117,27 @@ export function AccessChoice({ status, onDone }: { status: SignedInStatus; onDon
           </label>
         )}
 
-        {needsPassword && (
-          <>
-            <PasswordInput
-              id="password"
-              label={t('password', 'Password')}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              autoComplete="new-password"
-              required
-            />
-            <PasswordInput
-              id="confirm-password"
-              label={t('confirmPassword', 'Repeat password')}
-              value={confirm}
-              onChange={(event) => setConfirm(event.target.value)}
-              autoComplete="new-password"
-              required
-            />
-          </>
-        )}
+        {/* Hidden rather than removed, so password managers keep track of them. */}
+        <div hidden={!needsPassword} className="space-y-4">
+          <PasswordInput
+            id="new-password"
+            label={t('password', 'Password')}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            autoComplete="new-password"
+            disabled={!needsPassword}
+            required
+          />
+          <PasswordInput
+            id="confirm-password"
+            label={t('confirmPassword', 'Repeat password')}
+            value={confirm}
+            onChange={(event) => setConfirm(event.target.value)}
+            autoComplete="new-password"
+            disabled={!needsPassword}
+            required
+          />
+        </div>
 
         {status.usesEnv && (
           <div className="space-y-2">
@@ -164,7 +165,7 @@ export function AccessChoice({ status, onDone }: { status: SignedInStatus; onDon
         <Button type="submit" isLoading={busy} className="min-h-[44px] w-full">
           {t('choice.submit', 'Continue')}
         </Button>
-      </form>
+      </PasswordForm>
       <p className="mt-5 text-xs leading-relaxed text-surface-400">
         {mode === 'local' && !created
           ? t('choice.laterPassword', 'Create the password for outside, or change this, in Settings > System.')

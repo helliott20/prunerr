@@ -93,6 +93,8 @@ export function AccessForm({ status }: { status: SignedInStatus }) {
             readOnly={fromEnv.networks}
             spellCheck={false}
             autoCapitalize="none"
+            autoComplete="off"
+            data-1p-ignore
             className="input min-h-[44px] w-full resize-y font-mono text-[13px] leading-relaxed read-only:opacity-70"
           />
           <p id="local-networks-hint" className="text-[12.5px] leading-relaxed text-surface-400">
