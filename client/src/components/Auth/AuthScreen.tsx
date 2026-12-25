@@ -4,6 +4,7 @@ import { Button } from '@/components/common/Button';
 import { MIN_PASSWORD_LENGTH, authApi, type AuthStatus } from '@/services/auth';
 import { AuthCard } from './AuthCard';
 import { ChoiceCard } from './ChoiceCard';
+import { PasswordForm } from './PasswordForm';
 import { PasswordInput } from './PasswordInput';
 import { TrustHint } from './TrustHint';
 import { authErrorMessage } from './authErrors';
@@ -78,9 +79,7 @@ export function AuthScreen({ status, onSignedIn }: AuthScreenProps) {
         </p>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Gives password managers something to file the password under. */}
-        <input type="text" name="username" autoComplete="username" value="prunerr" readOnly hidden />
+      <PasswordForm id={setup ? 'create-password' : 'sign-in'} onSubmit={handleSubmit} className="space-y-4">
 
         {trust && (
           <fieldset className="space-y-3">
@@ -104,26 +103,37 @@ export function AuthScreen({ status, onSignedIn }: AuthScreenProps) {
           </fieldset>
         )}
 
-        {!trusting && (
+        {setup ? (
+          // Hidden rather than removed, so password managers keep track of them.
+          <div hidden={trusting} className="space-y-4">
+            <PasswordInput
+              id="new-password"
+              label={t('password', 'Password')}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              autoComplete="new-password"
+              disabled={trusting}
+              required
+            />
+            <PasswordInput
+              id="confirm-password"
+              label={t('confirmPassword', 'Repeat password')}
+              value={confirm}
+              onChange={(event) => setConfirm(event.target.value)}
+              autoComplete="new-password"
+              disabled={trusting}
+              required
+            />
+          </div>
+        ) : (
           <PasswordInput
-            id="password"
-            name="password"
+            id="current-password"
             label={t('password', 'Password')}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            autoComplete={setup ? 'new-password' : 'current-password'}
-            autoFocus={!setup}
-            required
-          />
-        )}
-
-        {setup && !trusting && (
-          <PasswordInput
-            id="confirm-password"
-            label={t('confirmPassword', 'Repeat password')}
-            value={confirm}
-            onChange={(event) => setConfirm(event.target.value)}
-            autoComplete="new-password"
+            autoComplete="current-password"
+            enterKeyHint="go"
+            autoFocus
             required
           />
         )}
@@ -141,7 +151,7 @@ export function AuthScreen({ status, onSignedIn }: AuthScreenProps) {
               ? t('setup.submit', 'Create password')
               : t('login.submit', 'Sign in')}
         </Button>
-      </form>
+      </PasswordForm>
 
       {!setup && (
         <p className="mt-5 text-xs leading-relaxed text-surface-400">

@@ -2,11 +2,21 @@ import { useState, type InputHTMLAttributes } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/common/Input';
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@/services/auth';
 
-interface PasswordInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
+interface PasswordInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'name'> {
+  /** Also its name. Password managers remember fields by it, so keep it stable. */
   id: string;
   label: string;
+  autoComplete: 'current-password' | 'new-password';
 }
+
+/** Tells password managers what a generated password has to look like. */
+const NEW_PASSWORD_RULES = {
+  minLength: MIN_PASSWORD_LENGTH,
+  maxLength: MAX_PASSWORD_LENGTH,
+  passwordrules: `minlength: ${MIN_PASSWORD_LENGTH}; maxlength: ${MAX_PASSWORD_LENGTH};`,
+};
 
 /** A password field with a show/hide button. */
 export function PasswordInput(props: PasswordInputProps) {
@@ -16,7 +26,16 @@ export function PasswordInput(props: PasswordInputProps) {
 
   return (
     <div className="relative">
-      <Input {...props} type={visible ? 'text' : 'password'} className="min-h-[44px] pr-12" />
+      <Input
+        name={props.id}
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        {...(props.autoComplete === 'new-password' && NEW_PASSWORD_RULES)}
+        {...props}
+        type={visible ? 'text' : 'password'}
+        className="min-h-[44px] pr-12"
+      />
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}

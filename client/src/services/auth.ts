@@ -82,6 +82,7 @@ export const authApi = {
 
 export const AUTH_STATUS_KEY = ['auth-status'] as const;
 export const MIN_PASSWORD_LENGTH = 8;
+export const MAX_PASSWORD_LENGTH = 256;
 
 /** Fired when any API call finds the session has ended. */
 export const SIGNED_OUT_EVENT = 'prunerr:signed-out';
