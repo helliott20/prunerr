@@ -13,6 +13,8 @@ import morgan from 'morgan';
 import config, { validateConfig } from './config';
 import { initializeDatabase, closeDatabase } from './db';
 import routes from './routes';
+import authRouter from './routes/auth';
+import { initializeAuth } from './services/auth';
 import logger, { morganStream } from './utils/logger';
 import { apiAuthMiddleware, ensureApiKey } from './middleware/apiAuth';
 import { initializeServices, reconcileArrInstanceLinks, snapshotArrInstances } from './services/init';
@@ -40,15 +42,17 @@ app.use(
   })
 );
 
-// CORS configuration
-app.use(
-  cors({
-    origin: config.nodeEnv === 'production'
-      ? process.env['CORS_ORIGIN'] || true
-      : true,
-    credentials: true,
-  })
-);
+// The web UI is served from this same origin and needs no CORS. Other sites get
+// none unless CORS_ORIGIN names them (comma-separated), and "*" is not honoured:
+// it would let any page the user visits read responses.
+const corsOrigins = (process.env['CORS_ORIGIN'] ?? '')
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/$/, ''))
+  .filter((origin) => origin && origin !== '*');
+if (corsOrigins.length > 0) {
+  // Those sites authenticate with X-Api-Key, never with the session cookie.
+  app.use(cors({ origin: corsOrigins }));
+}
 
 // Request logging
 app.use(
@@ -57,10 +61,6 @@ app.use(
     skip: (req: Request) => req.path === '/api/health/ping',
   })
 );
-
-// Body parsing middleware
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Serve static files in production
 // In Docker: /app/public (copied from client build)
@@ -73,8 +73,13 @@ if (config.nodeEnv === 'production') {
   logger.info(`Serving static files from: ${clientPath}`);
 }
 
-// API key authentication middleware
+// Authentication comes before body parsing, so nothing large is read from a
+// request that hasn't signed in.
 app.use('/api', apiAuthMiddleware);
+app.use('/api/auth', express.json({ limit: '10kb' }), authRouter);
+
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // API routes
 app.use('/api', routes);
@@ -138,6 +143,9 @@ async function startServer(): Promise<void> {
 
     // Ensure API key exists in settings
     ensureApiKey();
+
+    // Apply PRUNERR_PASSWORD, or log how to create the first password
+    await initializeAuth();
 
     // Service connections given as environment variables (see CONFIG_FROM_ENV).
     // A Sonarr/Radarr URL changed that way unlinks that instance's items.

@@ -85,6 +85,16 @@ manage connections in the UI. If you'd rather your compose file stayed the sourc
 of truth, add `-e CONFIG_FROM_ENV=true`: every service variable you set is then
 re-applied on each start and its fields in Settings are read-only.
 
+The first time you open Prunerr it asks you to create a password. If you open it
+through a public address it also asks for a setup code, which is in the container
+log. To choose the password yourself, or to reset a forgotten one, set
+`-e PRUNERR_PASSWORD=...` and restart. Scripts and other apps use the API key from
+**Settings → System** in an `X-Api-Key` header.
+
+If a reverse proxy already handles login (Authelia, Authentik, Cloudflare Access),
+`-e AUTH_DISABLED=true` turns Prunerr's own sign-in off. Anyone who can reach the
+port directly then has full control, so make sure only the proxy can.
+
 Prunerr is also packaged for the places self-hosters actually install things:
 
 | Platform | How |
@@ -132,6 +142,12 @@ Full docs are in the **[Wiki](https://github.com/helliott20/prunerr/wiki)**:
 - [Deletion Management](https://github.com/helliott20/prunerr/wiki/Deletion-Management) &mdash; Queue, grace periods, actions
 - [API Reference](https://github.com/helliott20/prunerr/wiki/API-Reference) &mdash; Endpoints and authentication
 - [Troubleshooting](https://github.com/helliott20/prunerr/wiki/Troubleshooting) &mdash; Common issues
+
+## Security
+
+Please report vulnerabilities privately through
+[GitHub's security advisories](https://github.com/helliott20/prunerr/security/advisories/new)
+rather than in a public issue.
 
 ## Privacy
 

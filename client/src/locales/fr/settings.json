@@ -307,6 +307,7 @@
       "mediaServer": "Serveur multimédia",
       "notificationLanguage": "Langue des notifications",
       "overseerr": "Seerr",
+      "password": "Mot de passe",
       "privacy": "",
       "scanSchedule": "Planification des analyses",
       "sonarrRadarr": "Sonarr et Radarr",
@@ -335,6 +336,9 @@
       "never": "Jamais",
       "title": "Notifications d'analyse"
     }
+  },
+  "password": {
+    "description": "Celui avec lequel vous vous connectez à Prunerr."
   },
   "plexSync": {
     "hourlyHint": "La synchronisation s'exécutera à cette minute de chaque heure",

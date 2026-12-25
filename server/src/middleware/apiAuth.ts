@@ -1,7 +1,8 @@
-import { Request, Response, NextFunction } from 'express';
+import type { CookieOptions, NextFunction, Request, Response } from 'express';
 import crypto from 'crypto';
 import settingsRepo from '../db/repositories/settings';
 import logger from '../utils/logger';
+import { SESSION_TTL_MS, checkSession, isAuthDisabled, safeEqual } from '../services/auth';
 
 const API_KEY_SETTING = 'api_key';
 
@@ -48,102 +49,120 @@ export function clearApiKeyCache(): void {
   cachedApiKey = null;
 }
 
-/**
- * Determine whether a request originates from the same-origin web UI.
- *
- * Uses Sec-Fetch-Site header ONLY — this is a Fetch Metadata Request Header
- * that browsers enforce and cannot be set by cross-origin JavaScript.
- * Non-browser clients (curl, scripts) CAN forge this header, so this is
- * a convenience for the web UI, not a security boundary. The real security
- * boundary is the API key itself.
- *
- * NOTE: This app is designed for trusted LAN / VPN access. If exposed to
- * the public internet, put it behind a reverse proxy with auth (e.g. Authelia,
- * Authentik, or Cloudflare Access).
- */
-function isSameOriginBrowser(req: Request): boolean {
-  // If the request explicitly sends an API key, validate it normally
-  if (req.headers['x-api-key']) {
-    return false;
-  }
+export const SESSION_COOKIE = 'prunerr_session';
 
-  // Sec-Fetch-Site is the most reliable (browser-enforced)
-  const secFetchSite = req.headers['sec-fetch-site'] as string | undefined;
-  if (secFetchSite === 'same-origin') {
-    return true;
+export function readSessionCookie(req: Request): string | undefined {
+  for (const part of (req.headers.cookie ?? '').split(';')) {
+    const [name, ...value] = part.trim().split('=');
+    if (name === SESSION_COOKIE) return value.join('=');
   }
+  return undefined;
+}
 
-  // Fallback: check Origin or Referer matches Host (needed for reverse proxies
-  // that strip Sec-Fetch-Site, or older browsers that don't send it)
-  const host = req.headers['host'];
-  if (host) {
-    const origin = req.headers['origin'] as string | undefined;
-    if (origin) {
-      try { if (new URL(origin).host === host) return true; } catch { /* invalid */ }
-    }
-    const referer = req.headers['referer'] as string | undefined;
-    if (referer) {
-      try { if (new URL(referer).host === host) return true; } catch { /* invalid */ }
-    }
-  }
+function cookieOptions(req: Request): CookieOptions {
+  // Only decides the Secure flag, so a forged header can't gain anything.
+  const forwarded = String(req.headers['x-forwarded-proto'] ?? '').split(',')[0]?.trim();
+  return {
+    httpOnly: true,
+    sameSite: 'strict',
+    secure: req.secure || forwarded === 'https',
+    path: '/',
+  };
+}
 
-  // Fallback: if the request has typical browser fetch metadata but no Sec-Fetch-Site
-  // (some proxies strip it), accept requests with Sec-Fetch-Mode or Accept: text/html
-  const secFetchMode = req.headers['sec-fetch-mode'] as string | undefined;
-  if (secFetchMode === 'cors' || secFetchMode === 'navigate' || secFetchMode === 'same-origin') {
-    const accept = req.headers['accept'] as string | undefined;
-    if (accept && (accept.includes('text/html') || accept.includes('application/json'))) {
-      return true;
-    }
-  }
+export function setSessionCookie(req: Request, res: Response, token: string): void {
+  res.cookie(SESSION_COOKIE, token, { ...cookieOptions(req), maxAge: SESSION_TTL_MS });
+}
 
-  return false;
+export function clearSessionCookie(req: Request, res: Response): void {
+  res.clearCookie(SESSION_COOKIE, cookieOptions(req));
 }
 
 /**
- * Constant-time key comparison using HMAC to avoid length leaks.
- * Both inputs are hashed to a fixed-length digest before comparing,
- * so neither the key length nor content leaks via timing.
+ * Whether a browser sent this request from a page that isn't Prunerr's own.
+ *
+ * SameSite cookies don't cover this alone: another app on the same host but a
+ * different port counts as the same site. Browsers set these headers and
+ * pages can't change them. Anything that isn't a browser sends neither, and
+ * still has to get past the login.
  */
-function keysMatch(provided: string, valid: string): boolean {
-  const hash = (s: string) => crypto.createHmac('sha256', 'prunerr-api-key-compare').update(s).digest();
-  const a = hash(provided);
-  const b = hash(valid);
-  return crypto.timingSafeEqual(a, b);
+export function isFromAnotherSite(req: Request): boolean {
+  const fetchSite = req.headers['sec-fetch-site'];
+  if (fetchSite) return fetchSite !== 'same-origin' && fetchSite !== 'none';
+
+  // Browsers leave Sec-Fetch-Site out over plain http, but not Origin.
+  const origin = req.headers['origin'];
+  if (!origin) return false;
+  try {
+    const { host } = new URL(origin);
+    return host !== req.headers['host'] && host !== req.headers['x-forwarded-host'];
+  } catch {
+    return true; // "null", from a sandboxed page or a local file
+  }
+}
+
+export function hasValidApiKey(req: Request): boolean {
+  const provided = req.headers['x-api-key'];
+  return typeof provided === 'string' && provided !== '' && safeEqual(provided, getApiKey());
+}
+
+/** Reachable without signing in: container health checks and the login itself. */
+const PUBLIC_PATHS = new Set([
+  '/health',
+  '/health/ping',
+  '/health/live',
+  '/health/ready',
+  '/health/version',
+  '/auth/status',
+  '/auth/setup',
+  '/auth/login',
+  '/auth/logout',
+]);
+
+/** Whether the request carries a valid session, renewing its cookie when due. */
+export function hasValidSession(req: Request, res: Response): boolean {
+  const token = readSessionCookie(req);
+  const { valid, renewed } = checkSession(token);
+  if (renewed && token) setSessionCookie(req, res, token);
+  return valid;
 }
 
 /**
- * Express middleware that enforces API key authentication on /api/* routes.
+ * Authentication for every /api route.
  *
- * - Same-origin browser requests (web UI) are allowed via Sec-Fetch-Site.
- * - All other requests must include a valid X-Api-Key header.
- * - The PRUNERR_API_KEY env var is accepted as an override.
+ * - Scripts and other apps send the API key in X-Api-Key.
+ * - The web UI has a session cookie from signing in.
+ * - AUTH_DISABLED=true skips both, for installs behind a login proxy.
  *
- * SECURITY NOTE: The same-origin bypass relies on Sec-Fetch-Site which is
- * browser-enforced but forgeable by non-browser clients. This app is designed
- * for trusted networks. For public exposure, use a reverse proxy with auth.
+ * Everything else gets a 401. Without an API key, a request that changes
+ * something must also come from Prunerr's own pages.
  */
 export function apiAuthMiddleware(req: Request, res: Response, next: NextFunction): void {
-  // If no X-Api-Key header is present, allow the request through.
-  // The web UI never sends this header, so this lets the UI work seamlessly.
-  // External scripts/tools that want authenticated access send the header,
-  // and we validate it below.
-  const providedKey = req.headers['x-api-key'] as string | undefined;
-  if (!providedKey) {
+  if (req.headers['x-api-key']) {
+    if (hasValidApiKey(req)) {
+      next();
+      return;
+    }
+    logger.warn(`API auth: invalid API key from ${req.ip} for ${req.method} ${req.path}`);
+    res.status(401).json({ success: false, error: 'Invalid API key.' });
+    return;
+  }
+
+  const readOnly = req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS';
+  if (!readOnly && isFromAnotherSite(req)) {
+    logger.warn(`API auth: blocked ${req.method} ${req.path} sent by another site (${req.headers['origin'] ?? 'unknown'})`);
+    res.status(403).json({ success: false, error: 'Requests from other websites are not allowed.' });
+    return;
+  }
+
+  if (PUBLIC_PATHS.has(req.path) || isAuthDisabled() || hasValidSession(req, res)) {
     next();
     return;
   }
 
-  // X-Api-Key header is present — validate it
-  const validKey = getApiKey();
-  if (!keysMatch(providedKey, validKey)) {
-    logger.warn(`API auth: invalid API key from ${req.ip} for ${req.method} ${req.path}`);
-    res.status(401).json({
-      success: false,
-      error: 'Invalid API key.',
-    });
-    return;
-  }
-
-  next();
+  res.status(401).json({
+    success: false,
+    error: 'Sign in, or send your API key in the X-Api-Key header.',
+    code: 'AUTH_REQUIRED',
+  });
 }

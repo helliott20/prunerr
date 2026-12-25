@@ -563,6 +563,22 @@ const migrations: Migration[] = [
         FOREIGN KEY (media_item_id) REFERENCES media_items(id) ON DELETE CASCADE
       );
     `,
+  },  {
+    // The web UI login. Kept out of `settings` so no settings endpoint,
+    // export or import can touch it.
+    version: 31,
+    name: 'add_auth_tables',
+    up: `
+      CREATE TABLE IF NOT EXISTS auth_password (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        password_hash TEXT NOT NULL,
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      CREATE TABLE IF NOT EXISTS auth_sessions (
+        token_hash TEXT PRIMARY KEY,
+        expires_at INTEGER NOT NULL
+      );
+    `,
   },
 ];
 

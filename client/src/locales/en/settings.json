@@ -306,6 +306,7 @@
       "mediaServer": "Media server",
       "notificationLanguage": "Notification language",
       "overseerr": "Seerr",
+      "password": "Password",
       "privacy": "Privacy",
       "scanSchedule": "Scan schedule",
       "sonarrRadarr": "Sonarr & Radarr",
@@ -334,6 +335,9 @@
       "never": "Never",
       "title": "Scan Notifications"
     }
+  },
+  "password": {
+    "description": "What you sign in to Prunerr with."
   },
   "plexSync": {
     "hourlyHint": "Sync will run at this minute past each hour",

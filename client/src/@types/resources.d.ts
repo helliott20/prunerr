@@ -76,6 +76,46 @@ export default interface Resources {
       "time": "Time"
     }
   },
+  "auth": {
+    "confirmPassword": "Repeat password",
+    "errors": {
+      "alreadySetUp": "A password has already been set. Reload the page to sign in.",
+      "mismatch": "The passwords do not match.",
+      "tooMany": "Too many attempts. Wait a few minutes and try again.",
+      "tooShort": "Use at least {{min}} characters.",
+      "unknown": "Something went wrong. Try again.",
+      "unreachable": "Prunerr is not responding. Check that it is running.",
+      "wrongCode": "That setup code is wrong. Check the Prunerr container log.",
+      "wrongPassword": "That password is wrong."
+    },
+    "hidePassword": "Hide password",
+    "login": {
+      "forgot": "Forgot it? Set PRUNERR_PASSWORD on the Prunerr container and restart it to choose a new one.",
+      "submit": "Sign in",
+      "title": "Sign in"
+    },
+    "password": "Password",
+    "retry": "Try again",
+    "settings": {
+      "change": "Change password",
+      "changed": "Password changed",
+      "changedHint": "Every other browser has been signed out.",
+      "current": "Current password",
+      "disabled": "Sign-in is turned off for this container by AUTH_DISABLED. Anyone who can reach Prunerr has full control of it.",
+      "fromEnv": "The password is set by PRUNERR_PASSWORD on the container. Change it there.",
+      "new": "New password",
+      "signOut": "Sign out",
+      "signOutHint": "Signs out this browser only."
+    },
+    "setup": {
+      "body": "Prunerr can delete media, so it now needs a password. Your library, rules and settings are unchanged.",
+      "code": "Setup code",
+      "codeHint": "Printed in the Prunerr container log when it starts.",
+      "submit": "Create password",
+      "title": "Create a password"
+    },
+    "showPassword": "Show password"
+  },
   "collections": {
     "backToCollections": "Back to Collections",
     "badges": {
@@ -226,6 +266,8 @@ export default interface Resources {
         "addedToPlex": "Added to {{name}}",
         "collectionProtected": "Collection protected",
         "collectionUnprotected": "Collection unprotected",
+        "episodeStarted": "Started {{episode}}",
+        "episodeWatched": "Watched {{episode}}",
         "episodesDeleted_one": "{{count}} episode deleted",
         "episodesDeleted_other": "{{count}} episodes deleted",
         "episodesFailed_one": "{{count}} episode download failed",
@@ -238,17 +280,23 @@ export default interface Resources {
         "episodesQueued_other": "{{count}} episodes queued for deletion",
         "episodesRemovedInSonarr_one": "{{count}} episode file removed in Sonarr",
         "episodesRemovedInSonarr_other": "{{count}} episode files removed in Sonarr",
+        "episodesStarted_one": "Started {{count}} episode",
+        "episodesStarted_other": "Started {{count}} episodes",
         "episodesUnmonitored_one": "{{count}} episode unmonitored",
         "episodesUnmonitored_other": "{{count}} episodes unmonitored",
         "episodesUnqueued_one": "{{count}} episode taken out of the queue",
         "episodesUnqueued_other": "{{count}} episodes taken out of the queue",
         "episodesUpgraded_one": "{{count}} episode upgraded",
         "episodesUpgraded_other": "{{count}} episodes upgraded",
+        "episodesWatched_one": "Watched {{count}} episode",
+        "episodesWatched_other": "Watched {{count}} episodes",
         "firstScanned": "First scanned by Prunerr",
         "inProgressKept": "Kept in library: someone is watching it",
         "itemDeleted": "Deleted",
         "itemQueued": "Queued for deletion",
         "itemRestored": "Restored",
+        "movieStarted": "Started watching",
+        "movieWatched": "Watched",
         "protected": "Item protected",
         "ruleMatched": "Matched by rule",
         "scanned": "Library scan",
@@ -921,10 +969,14 @@ export default interface Resources {
       "tvShow": "TV Show"
     },
     "menu": {
+      "actions": "Actions",
+      "deleteNow": "Delete Now",
+      "deleteNowDisabled": "Configure Sonarr/Radarr in Settings to enable deletion",
       "markForDeletion": "Mark for Deletion",
       "openIn": "Open in",
       "protect": "Protect",
       "protectItem": "Protect Item",
+      "removeFromQueue": "Remove from Queue",
       "removeProtection": "Remove Protection"
     },
     "pagination": {
@@ -960,7 +1012,8 @@ export default interface Resources {
         "downloading": "Downloading",
         "missing": "Missing",
         "queued": "Queued",
-        "upgradable": "Upgradable"
+        "upgradable": "Upgradable",
+        "watched": "Watched"
       },
       "heading": "Sonarr",
       "missingCount_one": "{{count}} missing",
@@ -972,6 +1025,9 @@ export default interface Resources {
       "noSeasons": "Sonarr has no seasons for this series yet.",
       "notConfigured": "Connect Sonarr in Settings to see episode-level detail for this show.",
       "notLinked": "This show is not matched to a series in Sonarr, so there is no episode detail to show.",
+      "partlyWatched": "started {{when}}",
+      "playCount_one": "×{{count}}",
+      "playCount_other": "×{{count}}",
       "queuedCount_one": "{{count}} queued",
       "queuedCount_other": "{{count}} queued",
       "queuedIn": "Deletes {{when}}",
@@ -1014,7 +1070,10 @@ export default interface Resources {
       "unmonitored": "Unmonitored",
       "unreachable": "Could not reach Sonarr. Check the connection in Settings.",
       "updated": "updated {{when}}",
-      "upgradable": "Upgradable"
+      "upgradable": "Upgradable",
+      "watchedBy": "Watched by",
+      "watchedByCount_one": "{{count}} person",
+      "watchedByCount_other": "{{count}} people"
     },
     "status": {
       "active": "Active",
@@ -1034,9 +1093,26 @@ export default interface Resources {
       "watched": "Watched"
     },
     "timeline": {
+      "clearFilters": "Clear filters",
       "emptyDesc": "Actions like queuing, protecting, and rule matches will appear here.",
       "emptyTitle": "No activity recorded for this item yet",
+      "filters": {
+        "all": "All",
+        "downloads": "Downloads",
+        "label": "Filter activity",
+        "other": "Other",
+        "protection": "Protection",
+        "queue": "Queue & deletions",
+        "rules": "Rules",
+        "scans": "Scans",
+        "search": "Search activity, people or episodes",
+        "watches": "Watching"
+      },
       "hideEpisodes": "Hide episodes",
+      "noMatches": "No activity matches these filters",
+      "notFinished": "not finished",
+      "playCount_one": "{{count}} play",
+      "playCount_other": "{{count}} plays",
       "showEpisodes_one": "Show {{count}} episode",
       "showEpisodes_other": "Show {{count}} episodes"
     },
@@ -1055,6 +1131,9 @@ export default interface Resources {
       "itemsProtectedWithSkipped_one": "{{count}} item protected, {{skipped}} already protected",
       "itemsProtectedWithSkipped_other": "{{count}} item(s) protected, {{skipped}} already protected",
       "protectionRemovedTitle": "Protection removed",
+      "removeFromQueueFailed": "Could not remove from queue",
+      "removedFromQueueMsg": "\"{{title}}\" will no longer be deleted",
+      "removedFromQueueTitle": "Removed from queue",
       "syncCompleteMsg": "{{scanned}} items scanned, {{synced}} synced",
       "syncCompleteTitle": "Library sync complete",
       "syncErrorTitle": "Sync error",
@@ -1127,6 +1206,36 @@ export default interface Resources {
     "errors": {
       "loadQueue": "Failed to load queue"
     },
+    "filters": {
+      "all": "All",
+      "allRules": "Any rule",
+      "allStatus": "Any status",
+      "ascending": "Ascending",
+      "clear": "Clear filters",
+      "clearSearch": "Clear search",
+      "descending": "Descending",
+      "episodes": "Episodes",
+      "manual": "Queued by hand",
+      "movies": "Movies",
+      "noMatchesDesc": "Try a different search or clear the filters to see the whole queue.",
+      "noMatchesTitle": "No queued items match",
+      "ready": "Ready to delete",
+      "resultCount": "{{count}} of {{total}}",
+      "ruleLabel": "Rule",
+      "searchLabel": "Search the queue",
+      "searchPlaceholder": "Search titles or rules...",
+      "sort": {
+        "daysLeft": "Days left",
+        "queuedAt": "Queued date",
+        "rule": "Rule",
+        "size": "Size",
+        "title": "Title"
+      },
+      "sortBy": "Sort by",
+      "statusLabel": "Status",
+      "tvShows": "TV Shows",
+      "waiting": "In grace period"
+    },
     "header": {
       "subtitle": "Items marked for deletion with grace period countdown",
       "title": "Deletion Queue"
@@ -1171,6 +1280,7 @@ export default interface Resources {
     },
     "table": {
       "selectAll": "Select All",
+      "selectAllMatching": "Select all matching",
       "selectedCount_one": "{{count}} of {{total}} selected",
       "selectedCount_other": "{{count}} of {{total}} selected",
       "showingRange": "Showing {{start}}-{{end}} of {{total}}"
@@ -1339,6 +1449,7 @@ export default interface Resources {
       "addOther": "Any other condition",
       "and": "and",
       "blocked": {
+        "episodes": "Easy Setup can’t show this rule: it removes watched episodes.",
         "nested": "Easy Setup can’t show this rule: it has a group of conditions.",
         "not": "Easy Setup can’t show this rule: it uses Match NONE."
       },
@@ -1383,6 +1494,56 @@ export default interface Resources {
       "action": "Create Your First Rule",
       "description": "Create rules to automatically flag media for deletion based on watch status, age, size, and more.",
       "title": "No rules configured"
+    },
+    "episodes": {
+      "addName": "Add a name",
+      "addPerson": "Add another person…",
+      "alreadyQueued": "{{count}} already queued",
+      "anyone": "Anyone",
+      "days": "days",
+      "easyHint": "Want to keep shows and only clear out the episodes people have watched?",
+      "easyHintAction": "Set up an episode rule",
+      "episodeWord_one": "episode",
+      "episodeWord_other": "episodes",
+      "everyoneHint": "An episode waits until every person picked here has finished it.",
+      "everyoneNamed": "Everyone I pick",
+      "noMorePeople": "Everyone is already picked",
+      "noWatchHistory": "No watch history has been collected yet, so no episode can match. Episode rules use the history from your media server or Tracearr; pick one in Settings and run a sync.",
+      "noneYet": "No watched episodes match yet.",
+      "owner": "Owner",
+      "people": "People",
+      "pickPeople": "Choose people…",
+      "pickSomeone": "Pick at least one person.",
+      "previewLabel": "{{episodes}} in {{shows}}",
+      "queued": "queued",
+      "removeHint": "Queues episodes people have finished, even while they are still watching the show. The conditions below pick which shows.",
+      "removeLabel": "What to remove",
+      "removePerson": "Remove {{name}}",
+      "searchPeople": "Search people",
+      "showConditions": "Only shows that match (optional)",
+      "showSummaryShows_one": "{{count}} show",
+      "showSummaryShows_other": "{{count}} shows",
+      "showSummary_one": "{{count}} episode",
+      "showSummary_other": "{{count}} episodes",
+      "showsProtected_one": "{{count}} protected show skipped",
+      "showsProtected_other": "{{count}} protected shows skipped",
+      "showsUnavailable_one": "{{count}} show not found in Sonarr",
+      "showsUnavailable_other": "{{count}} shows not found in Sonarr",
+      "summary": "Watched episodes: {{days}} days after {{who}} watched",
+      "summaryAnyone": "anyone",
+      "summarySeasons": "whole seasons",
+      "templateDescription": "Remove episodes once they have been watched, and keep the rest of the show. Works while people are still part-way through.",
+      "templateName": "Clear watched episodes",
+      "truncated": "Showing the first 100 shows checked. Running the rule checks them all.",
+      "waitHint": "Counted from the last time anyone played the episode, so a rewatch starts the wait again.",
+      "waitLabel": "Wait after the last play",
+      "watchedByLabel": "Watched by",
+      "watchedEpisodes": "Watched episodes",
+      "wholeItem": "Whole movies and shows",
+      "wholeSeasons": "Whole seasons only",
+      "wholeSeasonsHint": "Wait until every episode of a season qualifies, then queue the season.",
+      "wholeShow": "The whole show",
+      "wholeShowHint": "Queues the whole show when it matches."
     },
     "errors": {
       "loadRules": "Failed to load rules"
@@ -1502,6 +1663,7 @@ export default interface Resources {
       "startBlank": "Start a blank rule"
     },
     "toasts": {
+      "executedEpisodesMsg": "\"{{name}}\" found {{matched}} watched episode(s), {{processed}} newly queued",
       "executedMsg": "\"{{name}}\" matched {{matched}} item(s), {{processed}} processed",
       "executedTitle": "Rule executed",
       "failedMsg": "Failed to run rule",
@@ -1834,6 +1996,7 @@ export default interface Resources {
         "mediaServer": "Media server",
         "notificationLanguage": "Notification language",
         "overseerr": "Seerr",
+        "password": "Password",
         "privacy": "Privacy",
         "scanSchedule": "Scan schedule",
         "sonarrRadarr": "Sonarr & Radarr",
@@ -1862,6 +2025,9 @@ export default interface Resources {
         "never": "Never",
         "title": "Scan Notifications"
       }
+    },
+    "password": {
+      "description": "What you sign in to Prunerr with."
     },
     "plexSync": {
       "hourlyHint": "Sync will run at this minute past each hour",
@@ -2014,14 +2180,20 @@ export default interface Resources {
     },
     "webhooks": {
       "add": "Add webhook",
+      "addHeader": "Add header",
       "delivered": "Delivered (HTTP {{status}})",
       "deliveryFailed": "Delivery failed",
       "description": "POST events to any URL — wire Prunerr into Home Assistant, n8n, or your own automations",
       "empty": "No webhooks configured. Add one to start sending events.",
       "enterUrlFirst": "Enter a URL first",
       "eventsLabel": "Events",
+      "headerName": "Header name",
+      "headerValue": "Header value",
+      "headersHint": "Sent with every request, e.g. Authorization for an authenticated ntfy topic. Content-Type and the X-Prunerr headers are always set by Prunerr.",
+      "headersLabel": "Headers (optional)",
       "nameLabel": "Name (optional)",
       "remove": "Remove webhook",
+      "removeHeader": "Remove header",
       "secretLabel": "Signing secret (optional)",
       "secretPlaceholder": "Used to sign requests with X-Prunerr-Signature",
       "sendTest": "Send test",

@@ -25,6 +25,12 @@ services:
       - PORT=3000
       - LOG_LEVEL=info
 
+      # Prunerr asks you to create a password when you first open it. Uncomment
+      # to set it here instead, or to reset a forgotten one (min 8 characters).
+      # - PRUNERR_PASSWORD=
+      # Only behind a reverse proxy that handles login: turns sign-in off.
+      # - AUTH_DISABLED=true
+
       # Service variables below fill in Settings on first start; the UI owns
       # them after that. Set to true to re-apply them on every start and lock
       # the matching fields in Settings, so this file stays the source of truth.

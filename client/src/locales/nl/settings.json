@@ -305,6 +305,7 @@
       "mediaServer": "Mediaserver",
       "notificationLanguage": "Meldingstaal",
       "overseerr": "Seerr",
+      "password": "Wachtwoord",
       "privacy": "",
       "scanSchedule": "Scanschema",
       "sonarrRadarr": "Sonarr en Radarr",
@@ -333,6 +334,9 @@
       "never": "Nooit",
       "title": "Scanmeldingen"
     }
+  },
+  "password": {
+    "description": "Waarmee je inlogt bij Prunerr."
   },
   "plexSync": {
     "hourlyHint": "De synchronisatie wordt op deze minuut na elk uur uitgevoerd",

@@ -229,3 +229,21 @@ describe('snapshotDatabase', () => {
     expect(validateBackupFile(dest)).toEqual({ valid: true });
   });
 });
+
+describe('the login', () => {
+  it('is not replaced by the one in a backup', () => {
+    const file = path.join(workDir, 'backup.db');
+    makePrunerrDb(file, { tables: [...REQUIRED_TABLES, 'auth_password'] });
+    const live = new Database(path.join(workDir, 'live.db'));
+    for (const table of [...REQUIRED_TABLES, 'auth_password']) {
+      live.exec(`CREATE TABLE ${table} (id INTEGER PRIMARY KEY, value TEXT)`);
+    }
+    live.exec("INSERT INTO auth_password (value) VALUES ('mine')");
+
+    const { tables } = copyDatabaseContents(live, file);
+
+    expect(tables).not.toContain('auth_password');
+    expect(live.prepare('SELECT value FROM auth_password').all()).toEqual([{ value: 'mine' }]);
+    live.close();
+  });
+});

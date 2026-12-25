@@ -96,12 +96,13 @@ export const SETTINGS_NAV: NavCategory[] = [
     fallback: 'System',
     icon: KeyRound,
     subItems: [
+      { id: 'password', labelKey: 'nav.sub.password', fallback: 'Password' },
       { id: 'api-key', labelKey: 'nav.sub.apiKey', fallback: 'API key' },
       { id: 'privacy', labelKey: 'nav.sub.privacy', fallback: 'Privacy' },
       { id: 'backup-restore', labelKey: 'nav.sub.backupRestore', fallback: 'Backup & restore' },
     ],
     keywords:
-      'api key token regenerate export import backup restore version privacy telemetry analytics tracking anonymous install count opt out phone home',
+      'password login sign in sign out log out security api key token regenerate export import backup restore version privacy telemetry analytics tracking anonymous install count opt out phone home',
   },
 ];
 
