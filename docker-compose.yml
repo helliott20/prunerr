@@ -29,7 +29,8 @@ services:
       # uncomment to set it here, or to reset a forgotten one (min 8 characters).
       # - PRUNERR_PASSWORD=
       # Who is asked for it: outside (your network) or everywhere. Asked on first
-      # open; set here, it wins and is locked in Settings.
+      # open, and Prunerr stays locked until then. Set here, it wins and is locked
+      # in Settings.
       # - PRUNERR_ASK_PASSWORD=outside
       # Networks that count as yours. Defaults to all private ranges.
       # - PRUNERR_LOCAL_NETWORKS=192.168.1.0/24  # or private,tailscale

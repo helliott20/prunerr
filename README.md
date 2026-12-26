@@ -86,7 +86,8 @@ of truth, add `-e CONFIG_FROM_ENV=true`: every service variable you set is then
 re-applied on each start and its fields in Settings are read-only.
 
 Prunerr always asks people outside your network for a password. The first time you
-open it, you choose whether to ask on your own network too. You can change that,
+open it, you choose whether to ask on your own network too. Until someone has
+chosen, Prunerr stays locked for everything but the API key. You can change that,
 the password and the list of networks in **Settings → System**, or set them on the
 container:
 
@@ -100,8 +101,15 @@ A variable wins over Settings, which then shows it as read-only. If you use
 `CONFIG_FROM_ENV` or `PRUNERR_PASSWORD`, Prunerr applies what you choose on first
 open straight away, and shows a reminder until the variable is set too.
 
-Scripts outside those networks use the API
-key from **Settings → System** in an `X-Api-Key` header.
+Scripts outside those networks send the API key in an `X-Api-Key` header. Make one
+with **Regenerate** in **Settings → System**, which shows it once, or set your own
+with `PRUNERR_API_KEY`.
+
+**Saved keys are never shown.** Prunerr doesn't send the keys, tokens and webhook
+links you save back to the browser, and leaves them out of exports and backups. A
+saved key is only used with the address it was saved for, so changing the address
+to another server means entering the key again. After restoring on a new install,
+Prunerr lists the connections that need theirs.
 
 Prunerr also asks for the password on your own network when it can't tell where
 you are:

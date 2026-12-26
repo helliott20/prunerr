@@ -56,6 +56,8 @@ export interface ActiveMediaServer {
 export interface PanelProps {
   /** Saved settings with staged edits applied on top. */
   draft: Partial<SettingsType>;
+  /** Settings as they are on the server, with saved keys masked. */
+  saved: Partial<SettingsType> | undefined;
   /** Stage one top-level change. */
   onChange: <K extends keyof SettingsType>(key: K, value: SettingsType[K]) => void;
   /** Stage one service credential field. */

@@ -21,16 +21,15 @@
     "copyToClipboard": "Copia negli appunti",
     "description": "Necessaria per l'accesso API esterno (script, nzb360, ecc.). L'interfaccia web non ne ha bisogno.",
     "fromEnvHint": "Impostata dalla variabile PRUNERR_API_KEY. Modificala lì per usare una chiave diversa.",
-    "hideKey": "Nascondi chiave",
     "regenerate": "Rigenera",
-    "regenerateHint": "Rigenerando la chiave, quella attuale verrà invalidata immediatamente.",
     "regenerating": "Rigenerazione in corso...",
-    "revealKey": "Mostra chiave",
     "unavailableBody": "Questa installazione non ha ancora emesso una chiave API. L'accesso esterno resta disattivato finché non ne esiste una.",
     "unavailableTitle": "Nessuna chiave API ancora",
     "usageBody": "Includi la chiave nell'intestazione <1>X-Api-Key</1> quando effettui richieste API da strumenti, script o app esterni come nzb360.",
     "usageTitle": "Utilizzo",
-    "yourKey": "La tua chiave API"
+    "yourKey": "La tua chiave API",
+    "copyNow": "Copia ora la nuova chiave. Prunerr non la mostrerà più.",
+    "shownOnce": "Prunerr mostra una chiave solo quando la crea. Se l'hai persa, rigenerala. Quella vecchia smette subito di funzionare."
   },
   "automation": {
     "diskPressure": {
@@ -78,10 +77,10 @@
     "downloadFull": "Scarica backup",
     "export": "Esporta impostazioni",
     "exportFailed": "Esportazione non riuscita",
-    "exportHint": "Le esportazioni includono tutte le impostazioni, comprese le credenziali dei servizi. Conserva il file in modo sicuro.",
+    "exportHint": "Connessioni e preferenze in JSON, senza chiavi e token. Non include libreria, regole e cronologia.",
     "fullDownloaded": "Backup scaricato",
     "fullFailed": "Backup non riuscito",
-    "fullHint": "L'intero database — libreria, regole, coda, cronologia e impostazioni. Il ripristino sostituisce tutto ciò che è attualmente in Prunerr.",
+    "fullHint": "L'intero database — libreria, regole, coda, cronologia e impostazioni, senza chiavi e token. Il ripristino sostituisce tutto ciò che è attualmente in Prunerr.",
     "fullTitle": "Backup completo",
     "import": "Importa impostazioni",
     "importFailed": "Importazione non riuscita: {{error}}",
@@ -93,7 +92,8 @@
     "restoreDoneHint": "Ricarica la pagina per vedere i dati ripristinati.",
     "restoreFailed": "Ripristino non riuscito",
     "restoring": "Ripristino in corso…",
-    "settingsTitle": "Solo impostazioni"
+    "settingsTitle": "Solo impostazioni",
+    "keysNeeded": "Inserisci di nuovo queste nelle impostazioni, perché i backup non includono le chiavi: {{names}}."
   },
   "chips": {
     "freeSpace": "Spazio libero {{percent}}%",
@@ -325,7 +325,8 @@
       "sendFailed": "Invio del test non riuscito",
       "testFailed": "Test non riuscito",
       "title": "Webhook Discord",
-      "webhookUrl": "URL del webhook"
+      "webhookUrl": "URL del webhook",
+      "removeUrl": "Rimuovi l'URL salvato"
     },
     "language": {
       "description": "Lingua dei messaggi di notifica in uscita",
@@ -513,6 +514,13 @@
     "headerValue": "Valore intestazione",
     "addHeader": "Aggiungi intestazione",
     "removeHeader": "Rimuovi intestazione",
-    "headersHint": "Inviate con ogni richiesta, ad es. Authorization per un topic ntfy protetto. Content-Type e le intestazioni X-Prunerr sono sempre impostate da Prunerr."
+    "headersHint": "Inviate con ogni richiesta, ad es. Authorization per un topic ntfy protetto. Content-Type e le intestazioni X-Prunerr sono sempre impostate da Prunerr.",
+    "removeSecret": "Rimuovi il segreto salvato"
+  },
+  "secrets": {
+    "addressChanged": "L'indirizzo è cambiato, quindi inserisci di nuovo la chiave.",
+    "addressChangedEnv": "Questa chiave viene da una variabile d'ambiente, quindi imposta lì anche l'indirizzo.",
+    "saved": "Salvato. Scrivi qui per sostituirlo",
+    "webhookChanged": "Modificato, quindi inseriscilo di nuovo."
   }
 }

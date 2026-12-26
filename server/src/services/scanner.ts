@@ -15,6 +15,8 @@ import { TracearrService } from './tracearr';
 import { SonarrService } from './sonarr';
 import { summariseEpisodeFiles, type MediaSummary } from './mediaSummary';
 import { RadarrService, syncRadarrCollections } from './radarr';
+import { resolveConnection } from './connection';
+import { imageLink } from './mediaImages';
 import { getArrInstanceConfigs, PRIMARY_INSTANCE_ID, type ArrType } from './arrInstances';
 import { OverseerrService, type RequesterIndex } from './overseerr';
 import type { WatchHistoryProvider, WatchedStatus } from './watchHistory';
@@ -108,10 +110,14 @@ export class ScannerService {
   private initializeServices(): void {
     // Get settings from database (with env var fallback)
     const mediaServerCreds = getMediaServerCredentials();
-    const tautulliUrl = settingsRepo.getValue('tautulli_url') || config.tautulli.url;
-    const tautulliApiKey = settingsRepo.getValue('tautulli_apiKey') || config.tautulli.apiKey;
-    const overseerrUrl = settingsRepo.getValue('overseerr_url') || config.overseerr.url;
-    const overseerrApiKey = settingsRepo.getValue('overseerr_apiKey') || config.overseerr.apiKey;
+    const { url: tautulliUrl, credential: tautulliApiKey } = resolveConnection('tautulli', 'apiKey', {
+      url: config.tautulli.url,
+      credential: config.tautulli.apiKey,
+    });
+    const { url: overseerrUrl, credential: overseerrApiKey } = resolveConnection('overseerr', 'apiKey', {
+      url: config.overseerr.url,
+      credential: config.overseerr.apiKey,
+    });
 
     // Initialize the media server (Plex, Jellyfin or Emby)
     const mediaServerLabel = getMediaServerLabel();
@@ -1059,9 +1065,10 @@ export class ScannerService {
       const poster = arrData.sonarrSeries.images.find((i) => i.coverType === 'poster');
       posterUrl = poster?.remoteUrl || poster?.url;
     }
-    // Fall back to Plex thumb, converting relative path to full URL (now includes auth token)
+    // Fall back to the media server's own image, which Prunerr passes on so
+    // that the link doesn't have to carry the server's token.
     if (!posterUrl && plexItem.thumb) {
-      posterUrl = this.plex?.getImageUrl(plexItem.thumb) || plexItem.thumb;
+      posterUrl = imageLink(plexItem.thumb);
     }
 
     // Get year from Plex or Arr data

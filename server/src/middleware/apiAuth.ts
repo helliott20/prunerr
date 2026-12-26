@@ -2,8 +2,8 @@ import type { CookieOptions, NextFunction, Request, Response } from 'express';
 import crypto from 'crypto';
 import settingsRepo from '../db/repositories/settings';
 import logger from '../utils/logger';
-import { SESSION_TTL_MS, checkSession, isAuthDisabled, safeEqual } from '../services/auth';
-import { hasLocalAccess } from '../services/localAccess';
+import { SESSION_TTL_MS, checkSession, hasPassword, isAuthDisabled, safeEqual } from '../services/auth';
+import { hasLocalAccess, isAccessChosen } from '../services/localAccess';
 
 const API_KEY_SETTING = 'api_key';
 
@@ -136,9 +136,21 @@ export function isLetInLocally(req: Request): boolean {
   return !isFromAnotherSite(req) && hasLocalAccess(req);
 }
 
-/** Whether a request without an API key has full access. */
+/**
+ * Whether this visitor may answer who has to sign in, which nobody has done
+ * yet, without having signed in. That is someone on the local network, and
+ * only while there is no password: with one, signing in shows it's the owner.
+ */
+export function mayChooseAccess(req: Request): boolean {
+  return !isAccessChosen() && !hasPassword() && isLetInLocally(req);
+}
+
+/**
+ * Whether a request without an API key has full access. Being on the local
+ * network is enough only once somebody has chosen that.
+ */
 export function isSignedIn(req: Request, res: Response): boolean {
-  return isAuthDisabled() || hasValidSession(req, res) || isLetInLocally(req);
+  return isAuthDisabled() || hasValidSession(req, res) || (isAccessChosen() && isLetInLocally(req));
 }
 
 /**
@@ -146,7 +158,8 @@ export function isSignedIn(req: Request, res: Response): boolean {
  *
  * - Scripts and other apps send the API key in X-Api-Key.
  * - The web UI has a session cookie from signing in.
- * - Devices on the local network need neither, unless that is switched off.
+ * - Devices on the local network need neither, if the owner has chosen that.
+ *   Until somebody has chosen, all they can do is choose.
  * - AUTH_DISABLED=true skips both, for installs behind a login proxy.
  *
  * Everything else gets a 401. Without an API key, a request that changes
@@ -172,6 +185,19 @@ export function apiAuthMiddleware(req: Request, res: Response, next: NextFunctio
 
   if (PUBLIC_PATHS.has(req.path) || isSignedIn(req, res)) {
     next();
+    return;
+  }
+
+  if (mayChooseAccess(req)) {
+    if (req.method === 'PUT' && req.path === '/auth/access') {
+      next();
+      return;
+    }
+    res.status(401).json({
+      success: false,
+      error: 'Open Prunerr in a browser and choose who has to sign in, or set PRUNERR_ASK_PASSWORD.',
+      code: 'CHOICE_NEEDED',
+    });
     return;
   }
 

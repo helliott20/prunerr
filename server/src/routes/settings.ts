@@ -8,7 +8,7 @@ import {
 } from '../services/arrInstances';
 import { z } from 'zod';
 import settingsRepo from '../db/repositories/settings';
-import { SettingInputSchema } from '../types';
+import { SettingInputSchema, type Setting, type SettingInput } from '../types';
 import logger from '../utils/logger';
 import { getApiKey, clearApiKeyCache, ensureApiKey } from '../middleware/apiAuth';
 import crypto from 'crypto';
@@ -52,6 +52,7 @@ import os from 'os';
 import path from 'path';
 import { loadInProgressConfig } from '../rules/inProgress';
 import { getEnvManagedKeys, isEnvManaged } from '../services/envSettings';
+import { credentialForTest, deletedWith, maskSetting, resolveWrites, stripSetting, SECRET_MASK } from '../services/settingSecrets';
 
 const router = Router();
 
@@ -61,6 +62,38 @@ function rejectApiKeyWrite(res: Response, keys: string[]): boolean {
   res.status(400).json({ success: false, error: 'Use the regenerate button to change the API key' });
   return true;
 }
+
+/** A saved key can't be used with another address, so ask for it again. */
+function rejectSecretNeeded(res: Response, needed: string[]): boolean {
+  if (needed.length === 0) return false;
+  res.status(400).json({
+    success: false,
+    code: 'SECRET_NEEDED',
+    error: `Enter the key again for ${needed.join(', ')}. A saved key is only used with the address it was saved for.`,
+    details: 'If the key is set by an environment variable, set the address there too.',
+  });
+  return true;
+}
+
+/** Save single settings, or answer with why not. Returns what was saved, masked. */
+function saveSettings(res: Response, submitted: SettingInput[]): Setting[] | null {
+  const keys = submitted.map(({ key }) => key);
+  if (rejectApiKeyWrite(res, keys)) return null;
+  const managed = keys.find((key) => isEnvManaged(key));
+  if (managed) {
+    res.status(409).json({ success: false, error: `${managed} is set by an environment variable` });
+    return null;
+  }
+  const { writes, deletes, needed } = resolveWrites(submitted);
+  if (rejectSecretNeeded(res, needed)) return null;
+  const arrBefore = snapshotArrInstances();
+  deletes.forEach((key) => settingsRepo.delete(key));
+  settingsRepo.setMultiple(writes);
+  afterArrKeyChange(arrBefore, keys);
+  return keys.flatMap((key) => settingsRepo.getByKey(key) ?? []).map(masked);
+}
+
+const masked = (setting: Setting): Setting => ({ ...setting, value: maskSetting(setting.key, setting.value) });
 
 const SERVICE_NAMES = new Set([
   'plex', 'jellyfin', 'emby', 'tautulli', 'tracearr', 'sonarr', 'radarr', 'overseerr', 'unraid',
@@ -122,10 +155,10 @@ function validateBody<T>(schema: z.ZodSchema<T>) {
   };
 }
 
-// GET /api/settings - Get all settings in structured format
+// GET /api/settings - Get all settings in structured format, with saved keys masked
 router.get('/', (_req: Request, res: Response) => {
   try {
-    const rawSettings = settingsRepo.getAll();
+    const rawSettings = settingsRepo.getAll().map(masked);
 
     // Convert flat key-value pairs to structured object
     const services: Record<string, Record<string, string>> = {};
@@ -302,7 +335,7 @@ router.get('/', (_req: Request, res: Response) => {
   }
 });
 
-// GET /api/settings/export - Export all settings as JSON file
+// GET /api/settings/export - Export all settings as JSON file, without saved keys
 router.get('/export', (_req: Request, res: Response) => {
   try {
     const rawSettings = settingsRepo.getAll();
@@ -315,11 +348,11 @@ router.get('/export', (_req: Request, res: Response) => {
         // The install ID is per-machine, not a preference. Carrying it into a
         // backup would make a restored copy report as the same install as the
         // original, undercounting anyone who runs two.
-        .filter((s) => s.key !== 'api_key' && s.key !== TELEMETRY_INSTALL_ID_KEY)
-        .reduce((acc, s) => ({
-          ...acc,
-          [s.key]: s.value
-        }), {} as Record<string, string>),
+        .filter((s) => s.key !== TELEMETRY_INSTALL_ID_KEY)
+        .reduce((acc, s) => {
+          const value = stripSetting(s.key, s.value);
+          return value === null ? acc : { ...acc, [s.key]: value };
+        }, {} as Record<string, string>),
     };
 
     res.setHeader('Content-Type', 'application/json');
@@ -398,12 +431,13 @@ router.post('/restore', (req: Request, res: Response) => {
     }
 
     try {
-      const { previousDatabasePath } = restoreFromFile(tempPath);
+      const { previousDatabasePath, needed } = restoreFromFile(tempPath);
       discard();
       res.json({
         success: true,
         message: 'Database restored',
-        data: { previousDatabasePath: path.basename(previousDatabasePath) },
+        // Connections the backup couldn't bring the key for.
+        data: { previousDatabasePath: path.basename(previousDatabasePath), keysNeeded: needed },
       });
     } catch (error) {
       logger.error('Failed to restore backup:', error);
@@ -466,10 +500,12 @@ router.post('/import', async (req: Request, res: Response) => {
     }
 
     const arrBefore = snapshotArrInstances();
-    const imported = settingsRepo.setMultiple(settingsArray);
+    const { writes, deletes, needed } = resolveWrites(settingsArray, { fromFile: true });
+    deletes.forEach((key) => settingsRepo.delete(key));
+    settingsRepo.setMultiple(writes);
     reconcileArrInstanceLinks(arrBefore);
 
-    logger.info(`Imported ${imported.length} settings`);
+    logger.info(`Imported ${settingsArray.length} settings`);
 
     // Refresh services with new settings
     refreshServices();
@@ -477,9 +513,11 @@ router.post('/import', async (req: Request, res: Response) => {
 
     res.json({
       success: true,
-      message: `Successfully imported ${imported.length} settings`,
+      message: `Successfully imported ${settingsArray.length} settings`,
       data: {
-        count: imported.length,
+        count: settingsArray.length,
+        // Connections the file couldn't bring the key for.
+        keysNeeded: needed,
         skipped: unknownKeys.length,
         skippedKeys: unknownKeys.length > 0 ? unknownKeys.slice(0, 5) : undefined,
       },
@@ -541,7 +579,7 @@ router.put('/telemetry', validateBody(TelemetryUpdateSchema), (req: Request, res
   }
 });
 
-// GET /api/settings/api-key - Get the current API key and enabled status
+// GET /api/settings/api-key - Which key is in use. The key itself is only shown when it is made.
 router.get('/api-key', (_req: Request, res: Response) => {
   try {
     const apiKey = getApiKey();
@@ -549,7 +587,7 @@ router.get('/api-key', (_req: Request, res: Response) => {
     res.json({
       success: true,
       data: {
-        apiKey,
+        lastFour: apiKey.length >= 16 ? apiKey.slice(-4) : null,
         // PRUNERR_API_KEY replaces the stored key, so the UI can't regenerate it.
         fromEnv: Boolean(process.env['PRUNERR_API_KEY']),
       },
@@ -612,7 +650,7 @@ router.get('/:key', (req: Request, res: Response) => {
 
     res.json({
       success: true,
-      data: setting,
+      data: masked(setting),
     });
   } catch (error) {
     logger.error('Failed to get setting:', error);
@@ -625,9 +663,10 @@ router.get('/:key', (req: Request, res: Response) => {
 
 // POST /api/settings - Create or update a setting
 router.post('/', validateBody(SettingInputSchema), (req: Request, res: Response) => {
-  if (rejectApiKeyWrite(res, [req.body.key])) return;
   try {
-    const setting = settingsRepo.set(req.body);
+    const saved = saveSettings(res, [req.body]);
+    if (!saved) return;
+    const [setting] = saved;
     res.status(201).json({
       success: true,
       data: setting,
@@ -646,8 +685,48 @@ router.post('/', validateBody(SettingInputSchema), (req: Request, res: Response)
 router.put('/', async (req: Request, res: Response) => {
   try {
     const settings = req.body;
+
+    // Everything that can hold a key or token is worked out before anything is
+    // saved, since a key that has to be entered again stops the whole save.
+    const submitted: SettingInput[] = [];
+    for (const [service, config] of Object.entries(settings.services ?? {})) {
+      if (!SERVICE_NAMES.has(service) || !config || typeof config !== 'object') continue;
+      for (const [field, value] of Object.entries(config as Record<string, unknown>)) {
+        // Additional instances are saved from `arrInstances` below.
+        if (field === 'instances' || value === undefined || value === null || value === '') continue;
+        submitted.push({ key: `${service}_${field}`, value: String(value) });
+      }
+    }
+    // Additional Sonarr/Radarr instances (one JSON list per app). Items linked
+    // to an instance that was removed are unlinked when services reinitialise.
+    if (settings.arrInstances && typeof settings.arrInstances === 'object') {
+      for (const type of ARR_TYPES) {
+        const list = (settings.arrInstances as Record<string, unknown>)[type];
+        // CONFIG_FROM_ENV: SONARR_INSTANCES / RADARR_INSTANCES own the list.
+        if (list === undefined || isEnvManaged(instancesSettingKey(type))) continue;
+        submitted.push({ key: instancesSettingKey(type), value: JSON.stringify(parseAdditionalInstances(list, type)) });
+      }
+    }
+    const discordWebhook = settings.notifications?.discordWebhook;
+    if (discordWebhook !== undefined && discordWebhook !== null) {
+      submitted.push({ key: 'notifications_discordWebhook', value: String(discordWebhook) });
+    }
+    // Outbound webhook targets (stored as a single JSON array)
+    if (settings.webhooks !== undefined) {
+      submitted.push({
+        key: 'webhooks_targets',
+        value: JSON.stringify(Array.isArray(settings.webhooks) ? settings.webhooks : []),
+      });
+    }
+    const { writes, deletes, needed } = resolveWrites(submitted);
+    if (rejectSecretNeeded(res, needed)) return;
+
     const arrBefore = snapshotArrInstances();
-    const savedSettings: Array<{ key: string; value: string }> = [];
+    // With CONFIG_FROM_ENV an environment variable owns its field and would
+    // replace the saved value on the next start anyway.
+    const savedSettings = writes.filter(({ key }) => !isEnvManaged(key));
+    deletes.forEach((key) => settingsRepo.delete(key));
+    settingsRepo.setMultiple(savedSettings);
 
     // Save the selected media server backend (plex | jellyfin | emby)
     if (settings.mediaServerType !== undefined && settings.mediaServerType !== null) {
@@ -660,53 +739,18 @@ router.put('/', async (req: Request, res: Response) => {
       }
     }
 
-    // Save services configuration
-    if (settings.services) {
-      for (const [service, config] of Object.entries(settings.services)) {
-        if (!SERVICE_NAMES.has(service)) continue;
-        if (config && typeof config === 'object') {
-          const configObj = config as Record<string, string | boolean>;
-          for (const [field, value] of Object.entries(configObj)) {
-            const key = `${service}_${field}`;
-            // With CONFIG_FROM_ENV an environment variable owns this field and
-            // would replace the saved value on the next start anyway.
-            if (isEnvManaged(key)) continue;
-            // Additional instances are saved from `arrInstances` below.
-            if (field === 'instances') continue;
-            // A primary Sonarr/Radarr name can be cleared back to the default.
-            if ((service === 'sonarr' || service === 'radarr') && field === 'name' && value === '') {
-              if (settingsRepo.delete(key)) savedSettings.push({ key, value: '' });
-              continue;
-            }
-            if (value !== undefined && value !== null && value !== '') {
-              settingsRepo.set({ key, value: String(value) });
-              savedSettings.push({ key, value: String(value) });
-            }
-          }
-        }
-      }
-    }
-
-    // Save additional Sonarr/Radarr instances (one JSON list per app). Items
-    // linked to an instance that was removed are unlinked when services
-    // reinitialise below.
-    if (settings.arrInstances && typeof settings.arrInstances === 'object') {
-      for (const type of ARR_TYPES) {
-        const submitted = (settings.arrInstances as Record<string, unknown>)[type];
-        if (submitted === undefined) continue;
-        const key = instancesSettingKey(type);
-        // CONFIG_FROM_ENV: SONARR_INSTANCES / RADARR_INSTANCES own the list.
-        if (isEnvManaged(key)) continue;
-        const value = JSON.stringify(parseAdditionalInstances(submitted, type));
-        settingsRepo.set({ key, value });
-        savedSettings.push({ key, value });
+    // A primary Sonarr/Radarr name can be cleared back to the default.
+    for (const type of ARR_TYPES) {
+      const key = `${type}_name`;
+      if (settings.services?.[type]?.name === '' && !isEnvManaged(key) && settingsRepo.delete(key)) {
+        savedSettings.push({ key, value: '' });
       }
     }
 
     // Save notifications configuration
     if (settings.notifications) {
       for (const [field, value] of Object.entries(settings.notifications)) {
-        if (value !== undefined && value !== null) {
+        if (value !== undefined && value !== null && field !== 'discordWebhook') {
           const key = `notifications_${field}`;
           settingsRepo.set({ key, value: String(value) });
           savedSettings.push({ key, value: String(value) });
@@ -745,13 +789,6 @@ router.put('/', async (req: Request, res: Response) => {
           savedSettings.push({ key, value: String(value) });
         }
       }
-    }
-
-    // Save outbound webhook targets (stored as a single JSON array)
-    if (settings.webhooks !== undefined) {
-      const value = JSON.stringify(Array.isArray(settings.webhooks) ? settings.webhooks : []);
-      settingsRepo.set({ key: 'webhooks_targets', value });
-      savedSettings.push({ key: 'webhooks_targets', value });
     }
 
     // Save disk-pressure configuration
@@ -897,7 +934,7 @@ router.put('/', async (req: Request, res: Response) => {
 
     res.json({
       success: true,
-      data: savedSettings,
+      data: savedSettings.map(({ key, value }) => ({ key, value: maskSetting(key, value) })),
       message: `${savedSettings.length} settings saved successfully`,
     });
   } catch (error) {
@@ -914,7 +951,6 @@ router.put('/:key', (req: Request, res: Response) => {
   try {
     const { key } = req.params;
     const { value } = req.body;
-    if (rejectApiKeyWrite(res, [key as string])) return;
 
     if (typeof value !== 'string') {
       res.status(400).json({
@@ -924,17 +960,9 @@ router.put('/:key', (req: Request, res: Response) => {
       return;
     }
 
-    if (isEnvManaged(key as string)) {
-      res.status(409).json({
-        success: false,
-        error: `${key} is set by an environment variable`,
-      });
-      return;
-    }
-
-    const arrBefore = snapshotArrInstances();
-    const setting = settingsRepo.set({ key: key as string, value });
-    afterArrKeyChange(arrBefore, [key as string]);
+    const saved = saveSettings(res, [{ key: key as string, value }]);
+    if (!saved) return;
+    const [setting] = saved;
     res.json({
       success: true,
       data: setting,
@@ -954,8 +982,15 @@ router.delete('/:key', (req: Request, res: Response) => {
   try {
     const { key } = req.params;
     if (rejectApiKeyWrite(res, [key as string])) return;
+    const also = deletedWith(key as string);
+    const managed = [key as string, ...also].find((each) => isEnvManaged(each));
+    if (managed) {
+      res.status(409).json({ success: false, error: `${managed} is set by an environment variable` });
+      return;
+    }
     const arrBefore = snapshotArrInstances();
     const deleted = settingsRepo.delete(key as string);
+    also.forEach((each) => settingsRepo.delete(each));
     if (deleted) afterArrKeyChange(arrBefore, [key as string]);
 
     if (!deleted) {
@@ -983,11 +1018,9 @@ router.delete('/:key', (req: Request, res: Response) => {
 const BulkSettingsSchema = z.array(SettingInputSchema);
 
 router.post('/bulk', validateBody(BulkSettingsSchema), (req: Request, res: Response) => {
-  if (rejectApiKeyWrite(res, (req.body as Array<{ key: string }>).map((s) => s.key))) return;
   try {
-    const arrBefore = snapshotArrInstances();
-    const settings = settingsRepo.setMultiple(req.body);
-    afterArrKeyChange(arrBefore, settings.map((s) => s.key));
+    const settings = saveSettings(res, req.body);
+    if (!settings) return;
     res.status(201).json({
       success: true,
       data: settings,
@@ -1006,7 +1039,7 @@ router.post('/bulk', validateBody(BulkSettingsSchema), (req: Request, res: Respo
 router.get('/prefix/:prefix', (req: Request, res: Response) => {
   try {
     const { prefix } = req.params;
-    const settings = settingsRepo.getStartingWith(prefix as string);
+    const settings = settingsRepo.getStartingWith(prefix as string).map(masked);
     res.json({
       success: true,
       data: settings,
@@ -1025,7 +1058,9 @@ router.get('/prefix/:prefix', (req: Request, res: Response) => {
 router.post('/test/discord', async (req: Request, res: Response) => {
   try {
     // Accept webhook URL from request body or fall back to stored setting
-    const webhookUrl = req.body.webhookUrl || settingsRepo.getValue('notifications_discordWebhook');
+    const submitted = req.body.webhookUrl;
+    const webhookUrl =
+      submitted && submitted !== SECRET_MASK ? submitted : settingsRepo.getValue('notifications_discordWebhook');
 
     if (!webhookUrl) {
       res.status(400).json({
@@ -1103,13 +1138,13 @@ router.post('/test/:service', async (req: Request, res: Response) => {
 
   try {
     // Get service configuration from settings or request body
-    const url = req.body.url || settingsRepo.getValue(`${service}_url`);
+    const url = req.body.url || settingsRepo.getValue(`${service === 'emby' ? 'jellyfin' : service}_url`);
     // A saved credential is only ever sent to the address it was saved for.
-    const savedUrlKey = service === 'emby' ? 'jellyfin_url' : `${service}_url`;
-    const storedSecret = (key: string) =>
-      url === settingsRepo.getValue(savedUrlKey) ? settingsRepo.getValue(key) : null;
-    const apiKey = req.body.apiKey || req.body.api_key || storedSecret(`${service}_api_key`);
-    const token = req.body.token || storedSecret(`${service}_token`);
+    const field = service === 'plex' ? 'token' : 'apiKey';
+    const submitted = req.body[field] || (service === 'plex' ? undefined : req.body.api_key);
+    const credential = credentialForTest(service, field, url, submitted, req.body.instanceId);
+    const apiKey = field === 'apiKey' ? credential : null;
+    const token = field === 'token' ? credential : null;
 
     if (!url) {
       res.status(400).json({
@@ -1159,11 +1194,7 @@ router.post('/test/:service', async (req: Request, res: Response) => {
       case 'emby': {
         const label = service === 'emby' ? 'Emby' : 'Jellyfin';
         const defaultPort = service === 'emby' ? '8096' : '8096';
-        // The Settings UI posts the key as `apiKey`; fall back to the stored
-        // value, which lives under the shared `jellyfin_*` namespace for both.
-        const jellyfinKey = apiKey || storedSecret('jellyfin_apiKey');
-
-        if (!jellyfinKey) {
+        if (!apiKey) {
           res.status(400).json({
             success: false,
             error: `No API key configured for ${label}`,
@@ -1172,7 +1203,7 @@ router.post('/test/:service', async (req: Request, res: Response) => {
           return;
         }
         try {
-          const jellyfinService = new JellyfinService(url, jellyfinKey, service);
+          const jellyfinService = new JellyfinService(url, apiKey, service);
           testResult = await jellyfinService.testConnection();
           if (!testResult) {
             res.status(400).json({

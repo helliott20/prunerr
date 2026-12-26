@@ -20,16 +20,15 @@
     "copyToClipboard": "In die Zwischenablage kopieren",
     "description": "Erforderlich für den externen API-Zugriff (Skripte, nzb360 usw.). Die Web-Oberfläche benötigt ihn nicht.",
     "fromEnvHint": "Durch die Variable PRUNERR_API_KEY festgelegt. Ändere sie dort, um einen anderen Schlüssel zu verwenden.",
-    "hideKey": "Schlüssel ausblenden",
     "regenerate": "Neu generieren",
-    "regenerateHint": "Beim Neugenerieren wird der aktuelle Schlüssel sofort ungültig.",
     "regenerating": "Wird neu generiert...",
-    "revealKey": "Schlüssel anzeigen",
     "unavailableBody": "Diese Installation hat noch keinen API-Schlüssel ausgestellt. Der externe Zugriff bleibt deaktiviert, bis einer existiert.",
     "unavailableTitle": "Noch kein API-Schlüssel",
     "usageBody": "Füge den Schlüssel im <1>X-Api-Key</1>-Header ein, wenn du API-Anfragen von externen Tools, Skripten oder Apps wie nzb360 stellst.",
     "usageTitle": "Verwendung",
-    "yourKey": "Dein API-Schlüssel"
+    "yourKey": "Dein API-Schlüssel",
+    "copyNow": "Kopiere den neuen Schlüssel jetzt. Prunerr zeigt ihn nicht noch einmal.",
+    "shownOnce": "Prunerr zeigt einen Schlüssel nur beim Erstellen. Wenn du ihn verloren hast, erstelle einen neuen. Der alte funktioniert dann sofort nicht mehr."
   },
   "automation": {
     "diskPressure": {
@@ -77,10 +76,10 @@
     "downloadFull": "Backup herunterladen",
     "export": "Einstellungen exportieren",
     "exportFailed": "Export fehlgeschlagen",
-    "exportHint": "Exporte enthalten alle Einstellungen, einschließlich der Dienst-Zugangsdaten. Bewahre die Datei sicher auf.",
+    "exportHint": "Verbindungen und Einstellungen als JSON, ohne deine Schlüssel und Tokens. Bibliothek, Regeln und Verlauf sind nicht enthalten.",
     "fullDownloaded": "Backup heruntergeladen",
     "fullFailed": "Backup fehlgeschlagen",
-    "fullHint": "Die gesamte Datenbank — Bibliothek, Regeln, Warteschlange, Verlauf und Einstellungen. Beim Wiederherstellen wird alles ersetzt, was derzeit in Prunerr ist.",
+    "fullHint": "Die gesamte Datenbank — Bibliothek, Regeln, Warteschlange, Verlauf und Einstellungen, ohne deine Schlüssel und Tokens. Beim Wiederherstellen wird alles ersetzt, was derzeit in Prunerr ist.",
     "fullTitle": "Vollständiges Backup",
     "import": "Einstellungen importieren",
     "importFailed": "Import fehlgeschlagen: {{error}}",
@@ -92,7 +91,8 @@
     "restoreDoneHint": "Lade die Seite neu, um die wiederhergestellten Daten zu sehen.",
     "restoreFailed": "Wiederherstellung fehlgeschlagen",
     "restoring": "Wird wiederhergestellt…",
-    "settingsTitle": "Nur Einstellungen"
+    "settingsTitle": "Nur Einstellungen",
+    "keysNeeded": "Gib diese in den Einstellungen erneut ein, da Sicherungen keine Schlüssel enthalten: {{names}}."
   },
   "chips": {
     "freeSpace": "Freier Speicher {{percent}} %",
@@ -323,7 +323,8 @@
       "sendFailed": "Test konnte nicht gesendet werden",
       "testFailed": "Test fehlgeschlagen",
       "title": "Discord-Webhook",
-      "webhookUrl": "Webhook-URL"
+      "webhookUrl": "Webhook-URL",
+      "removeUrl": "Gespeicherte URL entfernen"
     },
     "language": {
       "description": "Sprache für ausgehende Benachrichtigungen",
@@ -507,6 +508,13 @@
     "headerValue": "Header-Wert",
     "addHeader": "Header hinzufügen",
     "removeHeader": "Header entfernen",
-    "headersHint": "Wird bei jeder Anfrage mitgesendet, z. B. Authorization für ein geschütztes ntfy-Topic. Content-Type und die X-Prunerr-Header setzt Prunerr immer selbst."
+    "headersHint": "Wird bei jeder Anfrage mitgesendet, z. B. Authorization für ein geschütztes ntfy-Topic. Content-Type und die X-Prunerr-Header setzt Prunerr immer selbst.",
+    "removeSecret": "Gespeichertes Geheimnis entfernen"
+  },
+  "secrets": {
+    "addressChanged": "Die Adresse wurde geändert, gib den Schlüssel deshalb erneut ein.",
+    "addressChangedEnv": "Dieser Schlüssel kommt aus einer Umgebungsvariablen, setze die Adresse deshalb auch dort.",
+    "saved": "Gespeichert. Zum Ersetzen hier tippen",
+    "webhookChanged": "Geändert, gib dies deshalb erneut ein."
   }
 }

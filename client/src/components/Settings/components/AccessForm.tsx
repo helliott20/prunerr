@@ -112,7 +112,7 @@ export function AccessForm({ status }: { status: SignedInStatus }) {
                 )}{' '}
             {t(
               'access.warning',
-              'Anyone on these networks can delete media, change settings and see your service keys.'
+              'Anyone on these networks can delete media and change settings.'
             )}
           </p>
         </div>

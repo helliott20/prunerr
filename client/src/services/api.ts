@@ -645,7 +645,10 @@ export const scanApi = {
 
 // API Key types
 export interface ApiKeyInfo {
-  apiKey: string;
+  /** Only right after making a new one. It can't be read back later. */
+  apiKey?: string;
+  /** The end of the key in use, to tell which one it is. */
+  lastFour?: string | null;
   /** Set by PRUNERR_API_KEY, so it can't be regenerated from the UI. */
   fromEnv?: boolean;
 }
@@ -752,7 +755,8 @@ export const settingsApi = {
 
   testConnection: async (
     service: string,
-    config: ServiceConnection
+    /** `instanceId` names an additional Sonarr/Radarr instance, whose saved key may be masked here. */
+    config: ServiceConnection & { instanceId?: string }
   ): Promise<{ success: boolean; message: string }> => {
     const { data } = await api.post<ApiResponse<{ success: boolean; message: string }>>(
       `/settings/test/${service}`,
@@ -764,7 +768,7 @@ export const settingsApi = {
 
 // Webhook APIs
 export const webhooksApi = {
-  test: async (body: { url: string; secret?: string; headers?: WebhookHeader[]; event?: string }): Promise<{ status?: number }> => {
+  test: async (body: { id?: string; url: string; secret?: string; headers?: WebhookHeader[]; event?: string }): Promise<{ status?: number }> => {
     const { data } = await api.post<ApiResponse<{ status?: number }> & { message?: string }>(
       '/webhooks/test',
       body

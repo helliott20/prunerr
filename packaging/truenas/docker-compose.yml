@@ -28,7 +28,8 @@ services:
       # EDIT ME: your timezone, used for scan schedules and logs.
       TZ: Etc/UTC
       # Optional. Who needs the password: outside (your network) or everywhere.
-      # Prunerr asks on first open; set here, it is locked in Settings.
+      # Prunerr asks on first open and stays locked until then; set here, it is
+      # locked in Settings.
       # PRUNERR_ASK_PASSWORD: outside
       # Networks that count as yours; private,tailscale adds Tailscale or Headscale.
       # PRUNERR_LOCAL_NETWORKS: private,tailscale

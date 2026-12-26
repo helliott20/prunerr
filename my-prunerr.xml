@@ -49,7 +49,7 @@ All service connections are configured through the web UI — no config files ne
 
     <Config Name="Password" Target="PRUNERR_PASSWORD" Default="" Description="Optional. Asked for when you open Prunerr from outside your local network, and normally created in Settings. Set one here to choose it yourself or to reset a forgotten one (at least 8 characters)." Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
 
-    <Config Name="Ask for the password" Target="PRUNERR_ASK_PASSWORD" Default="" Description="Optional. outside asks only people outside your network, everywhere asks every browser. Prunerr asks you the first time you open it, so only set this to manage it here instead. It is then locked in Settings." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+    <Config Name="Ask for the password" Target="PRUNERR_ASK_PASSWORD" Default="" Description="Optional. outside asks only people outside your network, everywhere asks every browser. Prunerr asks you the first time you open it and stays locked until then, so only set this to manage it here instead. It is then locked in Settings." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
 
     <Config Name="Local networks" Target="PRUNERR_LOCAL_NETWORKS" Default="" Description="Optional. Networks that don't need the password, separated by commas, e.g. 192.168.1.0/24. Use private,tailscale for your own network plus Tailscale or Headscale. Leave empty to manage them in Settings, where the default is all private networks." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
 

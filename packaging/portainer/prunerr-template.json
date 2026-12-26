@@ -41,7 +41,7 @@
         {
           "name": "PRUNERR_ASK_PASSWORD",
           "label": "Ask for the password",
-          "description": "Leave on Ask me to choose the first time you open Prunerr.",
+          "description": "Leave on Ask me to choose the first time you open Prunerr. It stays locked until then.",
           "select": [
             { "text": "Ask me on first open", "value": "", "default": true },
             { "text": "Outside my network", "value": "outside" },

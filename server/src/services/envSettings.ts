@@ -1,5 +1,6 @@
 import settingsRepo from '../db/repositories/settings';
 import logger from '../utils/logger';
+import { isSameServer } from './connection';
 
 // Service connections documented as environment variables (README,
 // docker-compose.yml, the Unraid template). Most of the app reads connections
@@ -55,8 +56,8 @@ export function isEnvManaged(key: string, env: NodeJS.ProcessEnv = process.env):
  * Write service variables into the settings table (issue #93). With
  * CONFIG_FROM_ENV on, each variable that is set replaces the stored value;
  * otherwise it is only used when that setting has never been saved, so
- * anything set in the UI (including a cleared field) wins. Returns the keys
- * it changed.
+ * anything set in the UI (including a cleared field) wins. A key isn't filled
+ * in next to an address it wasn't meant for. Returns the keys it changed.
  */
 export function applyEnvSettings(env: NodeJS.ProcessEnv = process.env): string[] {
   const override = isConfigFromEnv(env);
@@ -65,6 +66,10 @@ export function applyEnvSettings(env: NodeJS.ProcessEnv = process.env): string[]
     const value = env[envName]?.trim();
     if (!value) continue;
     if (override ? settingsRepo.getValue(key) === value : settingsRepo.getByKey(key)) continue;
+    if (!override && /_(apiKey|token)$/.test(key)) {
+      const savedUrl = settingsRepo.getValue(key.replace(/_(apiKey|token)$/, '_url'));
+      if (savedUrl && !isSameServer(savedUrl, env[envName.replace(/_(API_KEY|TOKEN)$/, '_URL')]?.trim())) continue;
+    }
     settingsRepo.set({ key, value });
     changed.push(key);
   }

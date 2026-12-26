@@ -173,6 +173,14 @@ function refuseEnvManaged(ctx: HookContext, settings: PrunerrSettings, keys: str
   ctx.fail(message, [{ label: "Locked settings", value: locked.join(", ") }]);
 }
 
+/**
+ * Whether Prunerr has this key. It answers with dots in place of a saved key,
+ * so then all there is to see is that there is one; it was just saved.
+ */
+function hasKey(saved: string | undefined, key: string): boolean {
+  return saved === key || /^•+$/.test(saved ?? "");
+}
+
 // --- reading other apps ------------------------------------------------------------
 
 function readText(path: string): string | undefined {
@@ -247,7 +255,9 @@ async function connectArr(ctx: HookContext, arrId: ArrId) {
   const primary = settings.services?.[arrId] ?? {};
   const instances = [...(settings.arrInstances?.[arrId] ?? [])];
   const isThis = (entry: { url?: string; apiKey?: string }) => entry.apiKey === apiKey || sameServer(entry.url, url);
-  const known = instances.findIndex(isThis);
+  const base = copy.startsWith(`${arrId}-`) ? copy : `${arrId}-hexos`;
+  // The one an earlier run added, too: its address may have changed since
+  const known = instances.findIndex((entry) => isThis(entry) || entry.id === base);
   let note: string;
 
   if (known >= 0) {
@@ -264,7 +274,6 @@ async function connectArr(ctx: HookContext, arrId: ArrId) {
   } else {
     // The owner set up another one by hand: this one joins beside it
     const taken = new Set(instances.map((entry) => entry.id));
-    const base = copy.startsWith(`${arrId}-`) ? copy : `${arrId}-hexos`;
     let id = base;
     for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
     instances.push({ id, name, url, apiKey });
@@ -276,7 +285,7 @@ async function connectArr(ctx: HookContext, arrId: ArrId) {
   // What Prunerr holds now, read back from Prunerr
   const after = await readSettings(ctx);
   const saved = [after.services?.[arrId] ?? {}, ...(after.arrInstances?.[arrId] ?? [])].some(
-    (entry) => entry.apiKey === apiKey && sameServer(entry.url, url),
+    (entry) => hasKey(entry.apiKey, apiKey) && sameServer(entry.url, url),
   );
   if (!saved) ctx.fail(`Prunerr saved ${name}, but HexOS couldn't find it there. Run this again.`);
   await ctx.emitCheckpoint("save", note);
@@ -332,7 +341,7 @@ async function useMediaServer(ctx: HookContext, serverId: MediaServerId, url: st
 
   const after = await readSettings(ctx);
   const slot = after.services?.[service] ?? {};
-  if (after.mediaServerType !== serverId || slot[field] !== credential || !sameServer(slot.url, url)) {
+  if (after.mediaServerType !== serverId || !hasKey(slot[field], credential) || !sameServer(slot.url, url)) {
     ctx.fail(`Prunerr saved ${name}, but HexOS couldn't find it there. Run this again.`);
   }
   await ctx.emitCheckpoint("save", `Prunerr reads ${name} at ${url}. Pick the libraries it watches in Prunerr's Settings.`);
@@ -520,7 +529,7 @@ async function connectSeerr(ctx: HookContext) {
   refuseEnvManaged(ctx, settings, ["overseerr_url", "overseerr_apiKey"], "Seerr");
   await save(ctx, "Seerr", { services: { overseerr: { url, apiKey } } });
   const slot = (await readSettings(ctx)).services?.overseerr ?? {};
-  if (slot.apiKey !== apiKey || !sameServer(slot.url, url)) ctx.fail("Prunerr saved Seerr, but HexOS couldn't find it there. Run this again.");
+  if (!hasKey(slot.apiKey, apiKey) || !sameServer(slot.url, url)) ctx.fail("Prunerr saved Seerr, but HexOS couldn't find it there. Run this again.");
   await ctx.emitCheckpoint("save", `Prunerr reads requests from Seerr at ${url}.`);
 }
 
@@ -550,7 +559,7 @@ async function connectTautulli(ctx: HookContext) {
   refuseEnvManaged(ctx, settings, ["tautulli_url", "tautulli_apiKey"], "Tautulli");
   await save(ctx, "Tautulli", { services: { tautulli: { url, apiKey } } });
   const slot = (await readSettings(ctx)).services?.tautulli ?? {};
-  if (slot.apiKey !== apiKey || !sameServer(slot.url, url)) ctx.fail("Prunerr saved Tautulli, but HexOS couldn't find it there. Run this again.");
+  if (!hasKey(slot.apiKey, apiKey) || !sameServer(slot.url, url)) ctx.fail("Prunerr saved Tautulli, but HexOS couldn't find it there. Run this again.");
   await ctx.emitCheckpoint("save", `Prunerr reads watch history from Tautulli at ${url}.`);
 }
 

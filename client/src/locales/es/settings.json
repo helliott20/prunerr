@@ -21,16 +21,15 @@
     "copyToClipboard": "Copiar al portapapeles",
     "description": "Necesaria para el acceso externo a la API (scripts, nzb360, etc.). La interfaz web no la necesita.",
     "fromEnvHint": "Definida por la variable PRUNERR_API_KEY. Cámbiala ahí para usar otra clave.",
-    "hideKey": "Ocultar clave",
     "regenerate": "Regenerar",
-    "regenerateHint": "Regenerar la clave invalidará la actual de inmediato.",
     "regenerating": "Regenerando...",
-    "revealKey": "Mostrar clave",
     "unavailableBody": "Esta instalación no ha emitido ninguna clave de API. El acceso externo permanece desactivado hasta que exista una.",
     "unavailableTitle": "Aún no hay clave de API",
     "usageBody": "Incluye la clave en la cabecera <1>X-Api-Key</1> al realizar solicitudes a la API desde herramientas, scripts o aplicaciones externas como nzb360.",
     "usageTitle": "Uso",
-    "yourKey": "Tu clave de API"
+    "yourKey": "Tu clave de API",
+    "copyNow": "Copia ahora la clave nueva. Prunerr no volverá a mostrarla.",
+    "shownOnce": "Prunerr solo muestra una clave al crearla. Si la has perdido, genera otra. La anterior deja de funcionar al momento."
   },
   "automation": {
     "diskPressure": {
@@ -78,10 +77,10 @@
     "downloadFull": "Descargar copia de seguridad",
     "export": "Exportar ajustes",
     "exportFailed": "Error al exportar",
-    "exportHint": "Las exportaciones incluyen todos los ajustes, incluidas las credenciales de los servicios. Mantén el archivo seguro.",
+    "exportHint": "Conexiones y preferencias en JSON, sin tus claves ni tokens. No incluye la biblioteca, las reglas ni el historial.",
     "fullDownloaded": "Copia de seguridad descargada",
     "fullFailed": "Error en la copia de seguridad",
-    "fullHint": "Toda la base de datos: biblioteca, reglas, cola, historial y ajustes. Al restaurar se reemplaza todo lo que hay ahora en Prunerr.",
+    "fullHint": "Toda la base de datos: biblioteca, reglas, cola, historial y ajustes, sin tus claves ni tokens. Al restaurar se reemplaza todo lo que hay ahora en Prunerr.",
     "fullTitle": "Copia de seguridad completa",
     "import": "Importar ajustes",
     "importFailed": "Error al importar: {{error}}",
@@ -93,7 +92,8 @@
     "restoreDoneHint": "Recarga la página para ver los datos restaurados.",
     "restoreFailed": "Error al restaurar",
     "restoring": "Restaurando…",
-    "settingsTitle": "Solo ajustes"
+    "settingsTitle": "Solo ajustes",
+    "keysNeeded": "Vuelve a introducir estas en Ajustes, porque las copias no incluyen claves: {{names}}."
   },
   "chips": {
     "freeSpace": "Espacio libre {{percent}} %",
@@ -325,7 +325,8 @@
       "sendFailed": "Error al enviar la prueba",
       "testFailed": "La prueba falló",
       "title": "Webhook de Discord",
-      "webhookUrl": "URL del webhook"
+      "webhookUrl": "URL del webhook",
+      "removeUrl": "Quitar la URL guardada"
     },
     "language": {
       "description": "Idioma de los mensajes de notificación salientes",
@@ -513,6 +514,13 @@
     "headerValue": "Valor de la cabecera",
     "addHeader": "Añadir cabecera",
     "removeHeader": "Quitar cabecera",
-    "headersHint": "Se envían con cada petición, p. ej. Authorization para un tema de ntfy protegido. Prunerr siempre fija Content-Type y las cabeceras X-Prunerr."
+    "headersHint": "Se envían con cada petición, p. ej. Authorization para un tema de ntfy protegido. Prunerr siempre fija Content-Type y las cabeceras X-Prunerr.",
+    "removeSecret": "Quitar el secreto guardado"
+  },
+  "secrets": {
+    "addressChanged": "La dirección ha cambiado, así que vuelve a introducir la clave.",
+    "addressChangedEnv": "Esta clave viene de una variable de entorno, así que define también allí la dirección.",
+    "saved": "Guardado. Escribe aquí para reemplazarlo",
+    "webhookChanged": "Ha cambiado, así que vuelve a introducirlo."
   }
 }

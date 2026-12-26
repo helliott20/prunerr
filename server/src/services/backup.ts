@@ -7,6 +7,9 @@ import { getDatabase } from '../db';
 import { refreshServices } from './init';
 import { clearApiKeyCache } from '../middleware/apiAuth';
 import { applyEnvSettings } from './envSettings';
+import { REMOVE_POSTER_TOKENS_SQL } from '../db/schema';
+import settingsRepo from '../db/repositories/settings';
+import { resolveWrites, stripSetting } from './settingSecrets';
 
 /**
  * Full-database backup and restore.
@@ -64,12 +67,21 @@ export function snapshotDatabase(db: Database.Database, destination: string): vo
 /** The login belongs to this install, so backups neither carry nor replace it. */
 const LOGIN_TABLES = new Set(['auth_password', 'auth_sessions', 'auth_access']);
 
-/** Snapshot the running database to `destination`, without the login. */
+/**
+ * Snapshot the running database to `destination`, without the login and
+ * without any saved key, token or webhook link.
+ */
 export function createBackup(destination: string): void {
   snapshotDatabase(getDatabase(), destination);
   const copy = new Database(destination);
   try {
     for (const table of LOGIN_TABLES) copy.exec(`DELETE FROM ${table}`);
+    const rows = copy.prepare<[], { key: string; value: string }>('SELECT key, value FROM settings').all();
+    for (const { key, value } of rows) {
+      const stripped = stripSetting(key, value);
+      if (stripped === null) copy.prepare('DELETE FROM settings WHERE key = ?').run(key);
+      else if (stripped !== value) copy.prepare('UPDATE settings SET value = ? WHERE key = ?').run(stripped, key);
+    }
     // Deleted rows stay readable in the file until it is rewritten.
     copy.exec('VACUUM');
   } finally {
@@ -146,6 +158,8 @@ export function validateBackupFile(filePath: string): ValidationResult {
 export interface RestoreResult {
   /** Where the pre-restore copy of the previous database was kept. */
   previousDatabasePath: string;
+  /** Connections whose key has to be entered again. */
+  needed: string[];
 }
 
 export interface CopyResult {
@@ -262,12 +276,24 @@ export function restoreFromFile(uploadedPath: string): RestoreResult {
   const live = getDatabase();
   snapshotDatabase(live, previousDatabasePath);
 
+  const before = new Map(settingsRepo.getAll().map(({ key, value }) => [key, value]));
   const { tables, rows } = copyDatabaseContents(live, uploadedPath);
+  live.exec(REMOVE_POSTER_TOKENS_SQL);
+
+  // Backups leave the saved keys out, so keep the ones that still fit. The API
+  // key stays this install's own even if an older backup has one: that one may
+  // have been replaced for a reason.
+  const { writes, deletes, needed } = resolveWrites(
+    settingsRepo.getAll().filter(({ key }) => key !== 'api_key').map(({ key, value }) => ({ key, value })),
+    { fromFile: true, stored: (key) => before.get(key) ?? null }
+  );
+  deletes.forEach((key) => settingsRepo.delete(key));
+  const apiKey = before.get('api_key');
+  settingsRepo.setMultiple([...writes, ...(apiKey ? [{ key: 'api_key', value: apiKey }] : [])]);
 
   // A backup can carry connections that environment variables now override.
   applyEnvSettings();
 
-  // The backup brought its own API key.
   clearApiKeyCache();
 
   // Cached service clients were built from the old settings rows.
@@ -275,5 +301,5 @@ export function restoreFromFile(uploadedPath: string): RestoreResult {
 
   logger.info(`Database restore complete: ${rows} rows across ${tables.length} tables`);
 
-  return { previousDatabasePath };
+  return { previousDatabasePath, needed };
 }

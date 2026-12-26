@@ -443,7 +443,7 @@ export function useSaveSettings() {
 
 export function useTestWebhook() {
   return useMutation({
-    mutationFn: (body: { url: string; secret?: string; headers?: WebhookHeader[]; event?: string }) => webhooksApi.test(body),
+    mutationFn: (body: { id?: string; url: string; secret?: string; headers?: WebhookHeader[]; event?: string }) => webhooksApi.test(body),
   });
 }
 
@@ -473,7 +473,7 @@ export function useImportSettings() {
         const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || 'Failed to import settings');
       }
-      return response.json();
+      return response.json() as Promise<{ data?: { keysNeeded?: string[] } }>;
     },
     onSuccess: () => {
       // Invalidate settings to reload with new values

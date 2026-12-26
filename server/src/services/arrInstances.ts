@@ -1,6 +1,7 @@
 import config from '../config';
 import settingsRepo from '../db/repositories/settings';
 import logger from '../utils/logger';
+import { resolveConnection } from './connection';
 import { ARR_TYPES, PRIMARY_INSTANCE_ID, type ArrType } from './arrInstanceIds';
 
 export {
@@ -101,8 +102,10 @@ export function getStoredAdditionalInstances(type: ArrType): StoredArrInstance[]
 
 function primaryConfig(type: ArrType): ArrInstanceConfig | null {
   // Same fallback the scanner always had: settings first, then the env config.
-  const url = settingsRepo.getValue(`${type}_url`) || config[type].url;
-  const apiKey = settingsRepo.getValue(`${type}_apiKey`) || config[type].apiKey;
+  const { url, credential: apiKey } = resolveConnection(type, 'apiKey', {
+    url: config[type].url,
+    credential: config[type].apiKey,
+  });
   if (!url || !apiKey) return null;
   const name = settingsRepo.getValue(`${type}_name`)?.trim() || DEFAULT_NAME[type];
   return { id: PRIMARY_INSTANCE_ID[type], type, name, url, apiKey, primary: true };

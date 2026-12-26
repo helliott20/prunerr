@@ -381,6 +381,7 @@ export function SettingsShell({ panels }: { panels: SettingsPanelRegistry }) {
 
   const panelProps: PanelProps = {
     draft,
+    saved,
     onChange: set,
     onServiceChange: setService,
     fresh,
