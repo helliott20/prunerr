@@ -283,20 +283,39 @@ describe('access without a password from the local network', () => {
 
   beforeEach(() => getDatabase().exec('DELETE FROM auth_access'));
 
-  it('is on by default, and asks everyone else', async () => {
-    expect((await call('POST', '/api/thing')).status).toBe(200);
+  it('only lets anyone in once somebody has chosen that', async () => {
+    expect((await call('GET', '/api/thing')).body.code).toBe('CHOICE_NEEDED');
+    expect((await call('POST', '/api/thing')).status).toBe(401);
+    expect((await call('GET', '/api/thing', { 'x-api-key': getApiKey() })).status).toBe(200);
     expect((await call('GET', '/api/auth/status')).body.data).toMatchObject({
       authenticated: true,
       setupRequired: false,
       passwordSet: false,
-      localAccess: true,
+      choiceNeeded: true,
       clientAddress: '127.0.0.1',
     });
+    expect((await saveAccess({ mode: 'local', networks: DEFAULT_NETWORKS }, PUBLIC_HOST)).status).toBe(401);
+    expect((await saveAccess({ mode: 'local', networks: DEFAULT_NETWORKS })).status).toBe(200);
+    expect((await call('POST', '/api/thing')).status).toBe(200);
     expect((await call('GET', '/api/thing', PUBLIC_HOST)).status).toBe(401);
     expect((await call('GET', '/api/thing', { 'x-forwarded-for': '203.0.113.9' })).status).toBe(401);
   });
 
+  it('lets the environment choose', async () => {
+    vi.stubEnv('PRUNERR_ASK_PASSWORD', 'outside');
+    expect((await call('GET', '/api/thing')).status).toBe(200);
+  });
+
+  it('needs the password to choose once there is one', async () => {
+    const cookie = await setUpAndSignIn();
+    expect((await call('GET', '/api/auth/status')).body.data).toMatchObject({ authenticated: false, setupRequired: false });
+    expect((await saveAccess({ mode: 'local', networks: DEFAULT_NETWORKS })).status).toBe(401);
+    expect((await saveAccess({ mode: 'local', networks: DEFAULT_NETWORKS }, { cookie })).status).toBe(200);
+    expect((await call('GET', '/api/thing')).status).toBe(200);
+  });
+
   it('is not for pages from other websites, not even to read', async () => {
+    saveAccessRule({ mode: 'local', networks: DEFAULT_NETWORKS });
     expect((await call('GET', '/api/thing', { origin: 'http://127.0.0.1:1' })).status).toBe(401);
     expect((await call('GET', '/api/thing', { 'sec-fetch-site': 'cross-site' })).status).toBe(401);
     expect((await call('POST', '/api/thing', { origin: 'https://evil.example' })).status).toBe(403);
@@ -315,8 +334,8 @@ describe('access without a password from the local network', () => {
   it('can be switched off once there is a password', async () => {
     const always = { mode: 'always', networks: DEFAULT_NETWORKS };
     expect((await saveAccess(always)).body.code).toBe('PASSWORD_NEEDED');
-    await call('POST', '/api/auth/setup', {}, { password: PASSWORD });
-    expect((await saveAccess(always)).status).toBe(200);
+    const cookie = await setUpAndSignIn();
+    expect((await saveAccess(always, { cookie })).status).toBe(200);
     expect((await call('GET', '/api/thing')).status).toBe(401);
   });
 

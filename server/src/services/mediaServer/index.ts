@@ -1,5 +1,6 @@
 import logger from '../../utils/logger';
 import settingsRepo from '../../db/repositories/settings';
+import { resolveConnection } from '../connection';
 import config from '../../config';
 import { PlexService } from '../plex';
 import { PlexUsersService } from '../plexUsers';
@@ -48,15 +49,19 @@ export function getMediaServerCredentials(): MediaServerCredentials | null {
   const type = getConfiguredServerType();
 
   if (type === 'plex') {
-    const url = settingsRepo.getValue('plex_url') || config.plex.url;
-    const credential = settingsRepo.getValue('plex_token') || config.plex.token;
+    const { url, credential } = resolveConnection('plex', 'token', {
+      url: config.plex.url,
+      credential: config.plex.token,
+    });
     return url && credential ? { type, url, credential } : null;
   }
 
   // Jellyfin and Emby share a settings namespace — a given install talks to one
   // or the other, and `media_server_type` disambiguates which.
-  const url = settingsRepo.getValue('jellyfin_url') || config.jellyfin.url;
-  const credential = settingsRepo.getValue('jellyfin_apiKey') || config.jellyfin.apiKey;
+  const { url, credential } = resolveConnection('jellyfin', 'apiKey', {
+    url: config.jellyfin.url,
+    credential: config.jellyfin.apiKey,
+  });
   return url && credential ? { type, url, credential } : null;
 }
 

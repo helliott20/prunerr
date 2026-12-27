@@ -7,6 +7,27 @@ interface Migration {
   up: string;
 }
 
+/**
+ * Turn poster links that carry the media server's token into links to
+ * /api/images (see services/mediaImages.ts). Also run on a restored backup,
+ * which can be from before migration 33.
+ */
+export const REMOVE_POSTER_TOKENS_SQL = `
+  UPDATE media_items SET poster_url = CASE
+    WHEN instr(poster_url, '/library/metadata/') > 0 AND instr(poster_url, '?X-Plex-Token=') > 0 THEN
+      '/api/images' || substr(poster_url, instr(poster_url, '/library/metadata/'),
+        instr(poster_url, '?X-Plex-Token=') - instr(poster_url, '/library/metadata/'))
+    WHEN instr(poster_url, '/Items/') > 0 AND instr(poster_url, '&ApiKey=') > 0 THEN
+      '/api/images' || substr(poster_url, instr(poster_url, '/Items/'),
+        instr(poster_url, '&ApiKey=') - instr(poster_url, '/Items/'))
+    WHEN instr(poster_url, '/Items/') > 0 AND instr(poster_url, '&api_key=') > 0 THEN
+      '/api/images' || substr(poster_url, instr(poster_url, '/Items/'),
+        instr(poster_url, '&api_key=') - instr(poster_url, '/Items/'))
+    ELSE NULL
+  END
+  WHERE poster_url LIKE '%X-Plex-Token=%' OR poster_url LIKE '%apikey=%' OR poster_url LIKE '%api_key=%';
+`;
+
 const migrations: Migration[] = [
   {
     version: 1,
@@ -592,6 +613,12 @@ const migrations: Migration[] = [
         networks TEXT NOT NULL
       );
     `,
+  },
+  {
+    // Posters from the media server used to be saved as a link with its token.
+    version: 33,
+    name: 'remove_tokens_from_poster_links',
+    up: REMOVE_POSTER_TOKENS_SQL,
   },
 ];
 

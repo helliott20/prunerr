@@ -17,6 +17,7 @@ import usersRouter from './users';
 import collectionsRouter from './collections';
 import webhooksRouter from './webhooks';
 import announcementsRouter from './announcements';
+import imagesRouter from './images';
 
 const router = Router();
 
@@ -45,5 +46,6 @@ router.use('/users', usersRouter);
 router.use('/collections', collectionsRouter);
 router.use('/webhooks', webhooksRouter);
 router.use('/announcements', announcementsRouter);
+router.use('/images', imagesRouter);
 
 export default router;

@@ -64,7 +64,7 @@ export function AccessChoice({ status, onDone }: { status: SignedInStatus; onDon
       label: t('choice.local', 'Only people outside my network'),
       hint: t(
         'choice.localHint',
-        'Devices on your network open Prunerr without one. They can delete media, change settings and see your service keys.'
+        'Devices on your network open Prunerr without one. They can delete media and change settings.'
       ),
     },
     {

@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import logger from '../utils/logger';
-import { sendWebhook, type WebhookEnvelope } from '../notifications/webhooks';
+import { completeWebhook } from '../services/settingSecrets';
+import { sendWebhook, type WebhookEnvelope, type WebhookTarget } from '../notifications/webhooks';
 import type { NotificationEvent } from '../notifications/templates';
 
 const router = Router();
@@ -40,7 +41,17 @@ function sampleData(event: NotificationEvent): WebhookEnvelope['data'] {
 // POST /api/webhooks/test - Send a sample envelope to a webhook URL (no retry)
 router.post('/test', async (req: Request, res: Response) => {
   try {
-    const { url, secret, headers } = req.body ?? {};
+    // Saved parts come back masked; the target's id says whose they are.
+    const webhook = completeWebhook(req.body ?? {});
+    if (!webhook) {
+      res.status(400).json({
+        success: false,
+        code: 'SECRET_NEEDED',
+        error: 'Enter the secret and header values again: the saved ones are only used with the address they were saved for.',
+      });
+      return;
+    }
+    const { url, secret, headers } = webhook as Partial<Pick<WebhookTarget, 'url' | 'secret' | 'headers'>>;
     const event: NotificationEvent = (req.body?.event as NotificationEvent) || 'DELETION_COMPLETE';
 
     if (!url || typeof url !== 'string') {

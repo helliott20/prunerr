@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { Check, Copy, Download, Eye, EyeOff, RefreshCw, Upload } from 'lucide-react';
+import { Check, Copy, Download, RefreshCw, Upload } from 'lucide-react';
 
 import { apiKeyApi, type ApiKeyInfo } from '@/services/api';
 import { useImportSettings, useTelemetry, useUpdateTelemetry, useVersion } from '@/hooks/useApi';
@@ -16,7 +16,7 @@ import { SettingsEmptyState } from '../components/SettingsEmptyState';
 import { Toggle } from '../components/Toggle';
 import type { PanelProps } from '../types';
 
-const MASKED_KEY = '•'.repeat(32);
+const MASKED_KEY = '•'.repeat(12);
 
 /** Small outline action, sized to clear the 44px hit target on touch. */
 function ActionButton({
@@ -65,7 +65,6 @@ export default function SystemPanel({ registerSection }: PanelProps) {
 
   const [apiKeyInfo, setApiKeyInfo] = useState<ApiKeyInfo | null>(null);
   const [apiKeyStatus, setApiKeyStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
-  const [apiKeyVisible, setApiKeyVisible] = useState(false);
   const [apiKeyCopied, setApiKeyCopied] = useState(false);
   const [apiKeyLoading, setApiKeyLoading] = useState(false);
   const [showRegenerateConfirm, setShowRegenerateConfirm] = useState(false);
@@ -95,7 +94,6 @@ export default function SystemPanel({ registerSection }: PanelProps) {
       setApiKeyInfo(result);
       setApiKeyStatus('ready');
       setShowRegenerateConfirm(false);
-      setApiKeyVisible(true);
       addToast({
         type: 'success',
         title: t('toasts.apiKeyRegeneratedTitle', 'API key regenerated'),
@@ -208,6 +206,17 @@ export default function SystemPanel({ registerSection }: PanelProps) {
   // The settings export above carries only the settings table. This pair moves
   // the whole database: library, rules, queue and history included.
 
+  /** Backups and exports leave saved keys out, so some may have to be entered again. */
+  const keysNeededText = useCallback(
+    (names: string[] | undefined) =>
+      names?.length
+        ? t('backup.keysNeeded', 'Enter these again in Settings, because backups leave keys out: {{names}}.', {
+            names: names.join(', '),
+          })
+        : '',
+    [t]
+  );
+
   const backupInputRef = useRef<HTMLInputElement>(null);
   const [backupBusy, setBackupBusy] = useState(false);
   const [restoreFile, setRestoreFile] = useState<File | null>(null);
@@ -275,7 +284,11 @@ export default function SystemPanel({ registerSection }: PanelProps) {
       addToast({
         type: 'success',
         title: t('backup.restoreDone', 'Database restored'),
-        message: t('backup.restoreDoneHint', 'Reload the page to see the restored data.'),
+        message: [
+          t('backup.restoreDoneHint', 'Reload the page to see the restored data.'),
+          keysNeededText(result.data?.keysNeeded),
+        ].filter(Boolean).join(' '),
+        ...(result.data?.keysNeeded?.length ? { duration: 15000 } : {}),
       });
     } catch (error) {
       addToast({
@@ -286,7 +299,7 @@ export default function SystemPanel({ registerSection }: PanelProps) {
     } finally {
       setRestoreBusy(false);
     }
-  }, [addToast, restoreFile, t]);
+  }, [addToast, keysNeededText, restoreFile, t]);
 
   // --- version --------------------------------------------------------------
 
@@ -334,34 +347,26 @@ export default function SystemPanel({ registerSection }: PanelProps) {
                 <code
                   aria-label={t('apiKey.yourKey', 'Your API Key')}
                   className={cn(
-                    'min-w-0 basis-full truncate rounded-[11px] border border-surface-600/60',
+                    'min-w-0 basis-full rounded-[11px] border border-surface-600/60',
                     'bg-surface-800/70 px-3 py-3 font-mono text-[12.5px] tracking-[0.04em] text-surface-300',
-                    'sm:flex-1 sm:basis-auto'
+                    'sm:flex-1 sm:basis-auto',
+                    // A new key has to be readable in full, to copy by hand.
+                    apiKeyInfo?.apiKey ? 'break-all' : 'truncate'
                   )}
                 >
-                  {apiKeyVisible && apiKeyInfo ? apiKeyInfo.apiKey : MASKED_KEY}
+                  {apiKeyInfo?.apiKey ?? `${MASKED_KEY}${apiKeyInfo?.lastFour ?? ''}`}
                 </code>
 
-                <ActionButton
-                  onClick={() => setApiKeyVisible((visible) => !visible)}
-                  disabled={!apiKeyInfo}
-                >
-                  {apiKeyVisible ? (
-                    <EyeOff className="h-3.5 w-3.5" aria-hidden />
-                  ) : (
-                    <Eye className="h-3.5 w-3.5" aria-hidden />
-                  )}
-                  {apiKeyVisible ? t('apiKey.hideKey', 'Hide key') : t('apiKey.revealKey', 'Reveal key')}
-                </ActionButton>
-
-                <ActionButton onClick={handleCopyApiKey} disabled={!apiKeyInfo}>
-                  {apiKeyCopied ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-text" aria-hidden />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" aria-hidden />
-                  )}
-                  {t('apiKey.copyToClipboard', 'Copy to clipboard')}
-                </ActionButton>
+                {apiKeyInfo?.apiKey && (
+                  <ActionButton onClick={handleCopyApiKey}>
+                    {apiKeyCopied ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-text" aria-hidden />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" aria-hidden />
+                    )}
+                    {t('apiKey.copyToClipboard', 'Copy to clipboard')}
+                  </ActionButton>
+                )}
 
                 <ActionButton
                   tone="destructive"
@@ -382,10 +387,12 @@ export default function SystemPanel({ registerSection }: PanelProps) {
                       'apiKey.fromEnvHint',
                       'Set by the PRUNERR_API_KEY variable. Change it there to use a different key.'
                     )
-                  : t(
-                      'apiKey.regenerateHint',
-                      'Regenerating the key will invalidate the current one immediately.'
-                    )}
+                  : apiKeyInfo?.apiKey
+                    ? t('apiKey.copyNow', 'Copy the new key now. Prunerr will not show it again.')
+                    : t(
+                        'apiKey.shownOnce',
+                        'Prunerr only shows a key when it is made. If you lost it, regenerate it. The old one stops working straight away.'
+                      )}
               </p>
 
               <div className="flex flex-col gap-2 rounded-xl bg-surface-800/45 px-3.5 py-3">
@@ -519,7 +526,7 @@ export default function SystemPanel({ registerSection }: PanelProps) {
               <p className="mt-0.5 text-[12.5px] leading-relaxed text-surface-400">
                 {t(
                   'backup.fullHint',
-                  'The entire database — library, rules, queue, history and settings. Restoring replaces everything currently in Prunerr.'
+                  'The entire database — library, rules, queue, history and settings, without your keys and tokens. Restoring replaces everything currently in Prunerr.'
                 )}
               </p>
             </div>
@@ -569,7 +576,7 @@ export default function SystemPanel({ registerSection }: PanelProps) {
               <p className="mt-0.5 text-[12.5px] leading-relaxed text-surface-400">
                 {t(
                   'backup.exportHint',
-                  'Connections and preferences as JSON — portable between installs. Does not include your library, rules or history. Contains service credentials, so keep it safe.'
+                  'Connections and preferences as JSON — portable between installs. Does not include your library, rules or history, or any keys and tokens.'
                 )}
               </p>
             </div>
@@ -621,7 +628,8 @@ export default function SystemPanel({ registerSection }: PanelProps) {
               {t(
                 'backup.importSuccess',
                 'Settings imported successfully! The page will reload with new values.'
-              )}
+              )}{' '}
+              {keysNeededText(importMutation.data?.data?.keysNeeded)}
             </p>
           )}
         </SettingsCard>

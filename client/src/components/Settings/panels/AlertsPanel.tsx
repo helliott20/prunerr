@@ -6,10 +6,12 @@ import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
 import { useTestWebhook } from '@/hooks/useApi';
 import { LANGUAGES, SUPPORTED_LANGUAGES } from '@/i18n/languages';
+import { isMasked } from '@/lib/savedSecrets';
 import { cn } from '@/lib/utils';
 import type { NotificationEventName, NotificationSettings, WebhookHeader, WebhookTarget } from '@/types';
 
 import { PanelSection } from '../components/PanelSection';
+import { SecretInput } from '../components/SecretInput';
 import { SettingsCard } from '../components/SettingsCard';
 import { SettingsEmptyState } from '../components/SettingsEmptyState';
 import { StatusDot, type StatusDotState } from '../components/StatusDot';
@@ -122,7 +124,7 @@ function TestResultLine({ result }: { result: TestState }) {
   return null;
 }
 
-export default function AlertsPanel({ draft, onChange, fresh, registerSection }: PanelProps) {
+export default function AlertsPanel({ draft, saved, onChange, fresh, registerSection }: PanelProps) {
   const { t } = useTranslation('settings');
 
   const notifications = (draft.notifications ?? {}) as NotificationDraft;
@@ -304,13 +306,15 @@ export default function AlertsPanel({ draft, onChange, fresh, registerSection }:
 
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
             <div className="flex-1">
-              <Input
+              <SecretInput
                 id="discord-webhook-url"
                 label={t('notifications.discord.webhookUrl', 'Webhook URL')}
                 type="url"
                 className="font-mono text-[12.5px]"
-                value={notifications.discordWebhook ?? ''}
-                onChange={(event) => patchNotifications({ discordWebhook: event.target.value })}
+                value={notifications.discordWebhook}
+                saved={saved?.notifications?.discordWebhook}
+                onValueChange={(discordWebhook) => patchNotifications({ discordWebhook })}
+                removeLabel={t('notifications.discord.removeUrl', 'Remove the saved URL')}
                 placeholder={
                   untouched
                     ? t('alerts.discord.urlPlaceholder', 'Paste a Discord webhook URL')
@@ -438,6 +442,7 @@ export default function AlertsPanel({ draft, onChange, fresh, registerSection }:
                   }))
                 }
                 onChange={handleWebhookChange}
+                saved={saved?.webhooks?.find((each) => each.id === webhook.id)}
                 onRemove={handleRemoveWebhook}
                 onToggleEvent={handleToggleWebhookEvent}
               />
@@ -479,6 +484,7 @@ export default function AlertsPanel({ draft, onChange, fresh, registerSection }:
  */
 function WebhookRow({
   webhook,
+  saved,
   expanded,
   onToggleExpanded,
   onChange,
@@ -486,6 +492,8 @@ function WebhookRow({
   onToggleEvent,
 }: {
   webhook: WebhookTarget;
+  /** The same target as the server has it. */
+  saved: WebhookTarget | undefined;
   expanded: boolean;
   onToggleExpanded: () => void;
   onChange: (id: string, updates: Partial<WebhookTarget>) => void;
@@ -509,6 +517,7 @@ function WebhookRow({
 
     try {
       const response = await testWebhookMutation.mutateAsync({
+        id: webhook.id,
         url: webhook.url,
         secret: webhook.secret,
         headers: webhook.headers,
@@ -527,7 +536,11 @@ function WebhookRow({
 
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setResult(IDLE), 5000);
-  }, [t, testWebhookMutation, webhook.headers, webhook.secret, webhook.url]);
+  }, [t, testWebhookMutation, webhook.headers, webhook.id, webhook.secret, webhook.url]);
+
+  // Saved values are only used with the address they were saved for.
+  const urlChanged = webhook.url !== saved?.url;
+  const enterAgain = t('secrets.webhookChanged', 'Changed, so enter this again.');
 
   const failing = result.status === 'error';
   // An off or half-written target is not an error — it is simply not in play.
@@ -587,22 +600,26 @@ function WebhookRow({
                 placeholder="Home Assistant"
                 {...noAutofill}
               />
-              <Input
+              <SecretInput
                 id={`webhook-url-${webhook.id}`}
                 label={t('services.fields.url', 'URL')}
                 type="url"
                 className="font-mono text-[12.5px]"
                 value={webhook.url}
-                onChange={(event) => onChange(webhook.id, { url: event.target.value })}
+                saved={saved?.url}
+                onValueChange={(url) => onChange(webhook.id, { url })}
                 placeholder="https://ha.local:8123/api/webhook/prunerr"
                 {...noAutofill}
               />
-              <Input
+              <SecretInput
                 id={`webhook-secret-${webhook.id}`}
                 label={t('webhooks.secretLabel', 'Signing secret (optional)')}
                 className="font-mono text-[12.5px]"
-                value={webhook.secret ?? ''}
-                onChange={(event) => onChange(webhook.id, { secret: event.target.value })}
+                value={webhook.secret}
+                saved={saved?.secret}
+                onValueChange={(secret) => onChange(webhook.id, { secret })}
+                removeLabel={t('webhooks.removeSecret', 'Remove the saved secret')}
+                error={urlChanged && isMasked(webhook.secret) ? enterAgain : undefined}
                 placeholder={t(
                   'webhooks.secretPlaceholder',
                   'Used to sign requests with X-Prunerr-Signature'
@@ -612,6 +629,12 @@ function WebhookRow({
               <HeadersEditor
                 webhookId={webhook.id}
                 headers={webhook.headers ?? []}
+                savedHeaders={saved?.headers ?? []}
+                enterAgain={(header) =>
+                  isMasked(header.value) && (urlChanged || !saved?.headers?.some((each) => each.name === header.name))
+                    ? enterAgain
+                    : undefined
+                }
                 onChange={(headers) => onChange(webhook.id, { headers })}
               />
             </div>
@@ -681,10 +704,15 @@ function WebhookRow({
 function HeadersEditor({
   webhookId,
   headers,
+  savedHeaders,
+  enterAgain,
   onChange,
 }: {
   webhookId: string;
   headers: WebhookHeader[];
+  savedHeaders: WebhookHeader[];
+  /** What to say when a saved value can't be kept. */
+  enterAgain: (header: WebhookHeader) => string | undefined;
   onChange: (headers: WebhookHeader[]) => void;
 }) {
   const { t } = useTranslation('settings');
@@ -710,12 +738,14 @@ function HeadersEditor({
                 />
               </div>
               <div className="min-w-0 flex-1">
-                <Input
+                <SecretInput
                   id={`webhook-header-value-${webhookId}-${index}`}
                   aria-label={t('webhooks.headerValue', 'Header value')}
                   className="font-mono text-[12.5px]"
                   value={header.value}
-                  onChange={(event) => update(index, { value: event.target.value })}
+                  saved={savedHeaders.find((each) => each.name === header.name)?.value}
+                  onValueChange={(value) => update(index, { value })}
+                  error={enterAgain(header)}
                   placeholder="Bearer tk_..."
                   {...noAutofill}
                 />

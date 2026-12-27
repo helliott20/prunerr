@@ -33,6 +33,7 @@ import {
   clearSessionCookie,
   hasValidSession,
   isLetInLocally,
+  mayChooseAccess,
   readSessionCookie,
   setSessionCookie,
 } from '../middleware/apiAuth';
@@ -71,7 +72,7 @@ function signIn(req: Request, res: Response): void {
 // GET /api/auth/status - What the web UI should show: setup, login or the app
 router.get('/status', (req, res) => {
   const disabled = isAuthDisabled();
-  const local = !disabled && isLetInLocally(req);
+  const local = !disabled && isLetInLocally(req) && (isAccessChosen() || mayChooseAccess(req));
   const env = accessFromEnv();
   const authenticated = disabled || local || hasValidSession(req, res);
   const setupRequired = !authenticated && !hasPassword();

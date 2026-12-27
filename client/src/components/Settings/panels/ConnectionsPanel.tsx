@@ -25,6 +25,7 @@ import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
 import { cn } from '@/lib/utils';
 import { MEDIA_SERVER_NAMES } from '@/lib/mediaServer';
+import { isMasked, isSameServer } from '@/lib/savedSecrets';
 import { settingsApi } from '@/services/api';
 import type { ArrInstance, ArrType, MediaServerType, ServiceConnection } from '@/types';
 
@@ -32,6 +33,7 @@ import { MediaServerLogo } from '../components/MediaServerLogo';
 import { PanelSection } from '../components/PanelSection';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { SettingsCard } from '../components/SettingsCard';
+import { SecretInput } from '../components/SecretInput';
 import { StatusDot, type StatusDotState } from '../components/StatusDot';
 import { Toggle } from '../components/Toggle';
 import type {
@@ -172,6 +174,7 @@ function isWatchHistoryProvider(value: unknown): value is WatchHistoryProviderTy
 
 export default function ConnectionsPanel({
   draft,
+  saved,
   onChange,
   onServiceChange,
   fresh,
@@ -388,6 +391,7 @@ export default function ConnectionsPanel({
           role="required"
           note={t('connections.notes.mediaServer', 'Library data and watch status')}
           config={mediaConfig}
+          saved={saved?.services?.[mediaServer.configKey]}
           testResult={mediaResult}
           docsUrl={mediaMeta.docsUrl}
           defaultPort={mediaMeta.defaultPort}
@@ -440,6 +444,8 @@ export default function ConnectionsPanel({
               listLocked={(draft.envManaged ?? []).includes(`${key}_instances`)}
               registerTester={registerExtraTester}
               config={services?.[key]}
+              saved={saved?.services?.[key]}
+              savedExtras={saved?.arrInstances?.[key]}
               testResult={testResults[key]}
               onFieldChange={(field, value) => onServiceChange(key, field, value)}
               onTest={() => runTest(key)}
@@ -467,6 +473,7 @@ export default function ConnectionsPanel({
         )}
       >
         <WatchHistoryCard
+          savedServices={saved?.services}
           provider={watchProvider}
           onProviderChange={handleWatchProviderChange}
           mediaServerName={mediaServer.name}
@@ -505,6 +512,7 @@ export default function ConnectionsPanel({
           meta={INTEGRATIONS.overseerr}
           locks={fieldLocks(draft.envManaged, 'overseerr', 'apiKey')}
           config={services?.overseerr}
+          saved={saved?.services?.overseerr}
           testResult={testResults.overseerr}
           onFieldChange={(field, value) => onServiceChange('overseerr', field, value)}
           onTest={() => runTest('overseerr')}
@@ -525,6 +533,7 @@ export default function ConnectionsPanel({
           meta={INTEGRATIONS.unraid}
           locks={fieldLocks(draft.envManaged, 'unraid', 'apiKey')}
           config={services?.unraid}
+          saved={saved?.services?.unraid}
           testResult={testResults.unraid}
           onFieldChange={(field, value) => onServiceChange('unraid', field, value)}
           onTest={() => runTest('unraid')}
@@ -669,6 +678,8 @@ interface ConnectionCardProps {
   role: ServiceRole;
   note: string;
   config: ServiceConnection | undefined;
+  /** The same connection as the server has it. */
+  saved: ServiceConnection | undefined;
   testResult: TestResult | undefined;
   docsUrl: string;
   defaultPort: string;
@@ -700,6 +711,7 @@ function ConnectionCard({
   role,
   note,
   config,
+  saved,
   testResult,
   docsUrl,
   defaultPort,
@@ -718,6 +730,7 @@ function ConnectionCard({
   urlRef,
 }: ConnectionCardProps) {
   const { t } = useTranslation('settings');
+  const secretError = useSecretError();
   const [open, setOpen] = useState(defaultOpen);
   const expanded = alwaysOpen || open;
   const configured = isConfigured(config);
@@ -827,12 +840,14 @@ function ConnectionCard({
               {...lockedProps(locks?.url)}
               {...noAutofill}
             />
-            <Input
+            <SecretInput
               id={`${fieldIdPrefix}-credential`}
               label={credentialLabel}
               type="password"
-              value={(credential === 'token' ? config?.token : config?.apiKey) || ''}
-              onChange={(event) => onFieldChange(credential, event.target.value)}
+              value={config?.[credential]}
+              saved={saved?.[credential]}
+              onValueChange={(value) => onFieldChange(credential, value)}
+              error={secretError(config?.[credential], config?.url, saved?.url, locks?.credential)}
               placeholder={t('services.fields.apiKeyOrTokenPlaceholder', 'Enter API key or token')}
               {...lockedProps(locks?.credential)}
               {...noAutofill}
@@ -857,6 +872,7 @@ function IntegrationCard({
   meta,
   locks,
   config,
+  saved,
   testResult,
   onFieldChange,
   onTest,
@@ -865,6 +881,8 @@ function IntegrationCard({
   meta: IntegrationMeta;
   locks: FieldLocks;
   config: ServiceConnection | undefined;
+  /** The same connection as the server has it. */
+  saved: ServiceConnection | undefined;
   testResult: TestResult | undefined;
   onFieldChange: (field: ServiceField, value: string) => void;
   onTest: () => void;
@@ -885,6 +903,7 @@ function IntegrationCard({
       role={meta.role}
       note={notes[meta.key]}
       config={config}
+      saved={saved}
       testResult={testResult}
       docsUrl={meta.docsUrl}
       defaultPort={meta.defaultPort}
@@ -917,10 +936,12 @@ function ArrInstanceList({
   listLocked,
   registerTester,
   config,
+  saved,
   testResult,
   onFieldChange,
   onTest,
   extras,
+  savedExtras,
   onExtrasChange,
 }: {
   type: ArrType;
@@ -931,10 +952,13 @@ function ArrInstanceList({
   listLocked: boolean;
   registerTester: (type: ArrType, test: (() => Promise<void>) | null) => void;
   config: ServiceConnection | undefined;
+  /** The same connection as the server has it. */
+  saved: ServiceConnection | undefined;
   testResult: TestResult | undefined;
   onFieldChange: (field: ServiceField, value: string) => void;
   onTest: () => void;
   extras: ArrInstance[];
+  savedExtras: ArrInstance[] | undefined;
   onExtrasChange: (next: ArrInstance[]) => void;
 }) {
   const { t } = useTranslation('settings');
@@ -967,7 +991,11 @@ function ArrInstanceList({
   const testExtra = async (instance: ArrInstance) => {
     setExtraResults((current) => ({ ...current, [instance.id]: { status: 'loading' } }));
     try {
-      await settingsApi.testConnection(type, { url: instance.url, apiKey: instance.apiKey });
+      await settingsApi.testConnection(type, {
+        url: instance.url,
+        apiKey: instance.apiKey,
+        instanceId: instance.id,
+      });
       setExtraResults((current) => ({
         ...current,
         [instance.id]: {
@@ -1019,6 +1047,7 @@ function ArrInstanceList({
         role={meta.role}
         note={notes[type]}
         config={config}
+        saved={saved}
         testResult={testResult}
         docsUrl={meta.docsUrl}
         defaultPort={meta.defaultPort}
@@ -1045,6 +1074,7 @@ function ArrInstanceList({
                 : t('connections.arr.additionalNote', 'Additional {{name}} instance', { name: meta.name })
             }
             config={{ url: instance.url, apiKey: instance.apiKey }}
+            saved={savedExtras?.find((each) => each.id === instance.id)}
             testResult={extraResults[instance.id]}
             docsUrl={meta.docsUrl}
             defaultPort={meta.defaultPort}
@@ -1112,6 +1142,17 @@ function ArrInstanceList({
 }
 
 /** Input props for a field an environment variable owns. */
+/** What to say when the saved key can't be used with the address in the form. */
+function useSecretError() {
+  const { t } = useTranslation('settings');
+  return (value: string | undefined, url: string | undefined, savedUrl: string | undefined, fromEnv?: boolean) => {
+    if (!isMasked(value) || !url || !savedUrl || url === savedUrl || isSameServer(url, savedUrl)) return undefined;
+    return fromEnv
+      ? t('secrets.addressChangedEnv', 'This key is set by an environment variable, so set the address there too.')
+      : t('secrets.addressChanged', 'The address changed, so enter the key again.');
+  };
+}
+
 function lockedProps(locked: boolean | undefined) {
   return locked ? { readOnly: true, className: 'cursor-not-allowed opacity-60' } : {};
 }
@@ -1185,6 +1226,7 @@ function TestRow({
 /* -------------------------------------------------------------------------- */
 
 function WatchHistoryCard({
+  savedServices,
   provider,
   onProviderChange,
   mediaServerName,
@@ -1206,6 +1248,7 @@ function WatchHistoryCard({
   lookbackDays: number;
   onLookbackChange: (days: number) => void;
   services: PanelProps['draft']['services'];
+  savedServices: PanelProps['draft']['services'];
   envManaged: string[] | undefined;
   testResults: PanelProps['testResults'];
   onFieldChange: PanelProps['onServiceChange'];
@@ -1213,6 +1256,7 @@ function WatchHistoryCard({
 }) {
   const { t } = useTranslation('settings');
 
+  const secretError = useSecretError();
   const isPlexBackend = mediaServerType === 'plex';
 
   /*
@@ -1319,7 +1363,7 @@ function WatchHistoryCard({
               {...lockedProps(externalLocks?.url)}
               {...noAutofill}
             />
-            <Input
+            <SecretInput
               id={`watch-history-${external}-key`}
               label={
                 external === 'tautulli'
@@ -1327,8 +1371,10 @@ function WatchHistoryCard({
                   : t('watchHistory.providers.tracearr.fieldLabel', 'API Token')
               }
               type="password"
-              value={externalConfig?.apiKey || ''}
-              onChange={(event) => onFieldChange(external, 'apiKey', event.target.value)}
+              value={externalConfig?.apiKey}
+              saved={savedServices?.[external]?.apiKey}
+              onValueChange={(value) => onFieldChange(external, 'apiKey', value)}
+              error={secretError(externalConfig?.apiKey, externalConfig?.url, savedServices?.[external]?.url, externalLocks?.credential)}
               placeholder={t('services.fields.apiKeyOrTokenPlaceholder', 'Enter API key or token')}
               {...lockedProps(externalLocks?.credential)}
               {...noAutofill}

@@ -102,6 +102,13 @@ describe('every API route', () => {
     expect(open).toEqual([]);
   });
 
+  it('refuses the local network until somebody has chosen, except to choose', async () => {
+    for (const [method, url] of PRIVATE) {
+      const expected = `${method} ${url}` === 'PUT /api/auth/access' ? 400 : 401;
+      expect(await status(method, url, {}), `${method} ${url}`).toBe(expected);
+    }
+  });
+
   it('refuses changes from another website', async () => {
     for (const [method, url] of PRIVATE.filter(([m]) => m !== 'GET')) {
       expect(await status(method, url, { origin: 'http://evil.example' }), `${method} ${url}`).toBe(403);

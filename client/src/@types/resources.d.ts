@@ -90,7 +90,7 @@ export default interface Resources {
       "reset": "Use all private networks",
       "save": "Save networks",
       "saved": "Saved",
-      "warning": "Anyone on these networks can delete media, change settings and see your service keys."
+      "warning": "Anyone on these networks can delete media and change settings."
     },
     "blocked": {
       "add": "To get in from here without a password, add this to the networks in Settings > System:",
@@ -109,7 +109,7 @@ export default interface Resources {
       "later": "You can change this in Settings > System.",
       "laterPassword": "Create the password for outside, or change this, in Settings > System.",
       "local": "Only people outside my network",
-      "localHint": "Devices on your network open Prunerr without one. They can delete media, change settings and see your service keys.",
+      "localHint": "Devices on your network open Prunerr without one. They can delete media and change settings.",
       "submit": "Continue",
       "tailscale": "I use Tailscale or Headscale",
       "tailscaleHint": "Lets your devices there in without a password too.",
@@ -1760,13 +1760,13 @@ export default interface Resources {
       "confirmBody": "This will create a new key and immediately invalidate the old one. Any scripts or integrations using the current key will stop working.",
       "confirmRegenerate": "Confirm Regenerate",
       "confirmTitle": "Regenerate API Key?",
+      "copyNow": "Copy the new key now. Prunerr will not show it again.",
       "copyToClipboard": "Copy to clipboard",
       "description": "Required for external API access (scripts, nzb360, etc.). The web UI does not need it.",
-      "hideKey": "Hide key",
+      "fromEnvHint": "Set by the PRUNERR_API_KEY variable. Change it there to use a different key.",
       "regenerate": "Regenerate",
-      "regenerateHint": "Regenerating the key will invalidate the current one immediately.",
       "regenerating": "Regenerating...",
-      "revealKey": "Reveal key",
+      "shownOnce": "Prunerr only shows a key when it is made. If you lost it, regenerate it. The old one stops working straight away.",
       "unavailableBody": "This install has not issued an API key. External access stays disabled until one exists.",
       "unavailableTitle": "No API key yet",
       "usageBody": "Include the key in the <1>X-Api-Key</1> header when making API requests from external tools, scripts, or apps like nzb360.",
@@ -1819,16 +1819,17 @@ export default interface Resources {
       "downloadFull": "Download backup",
       "export": "Export Settings",
       "exportFailed": "Export failed",
-      "exportHint": "Exports include all settings including service credentials. Keep the file secure.",
+      "exportHint": "Connections and preferences as JSON, without your keys and tokens. Does not include your library, rules or history.",
       "fullDownloaded": "Backup downloaded",
       "fullFailed": "Backup failed",
-      "fullHint": "The entire database — library, rules, queue, history and settings. Restoring replaces everything currently in Prunerr.",
+      "fullHint": "The entire database — library, rules, queue, history and settings, without your keys and tokens. Restoring replaces everything currently in Prunerr.",
       "fullTitle": "Full backup",
       "import": "Import Settings",
       "importFailed": "Import failed: {{error}}",
       "importSuccess": "Settings imported successfully! The page will reload with new values.",
       "importing": "Importing...",
       "invalidFormat": "Invalid file format",
+      "keysNeeded": "Enter these again in Settings, because backups leave keys out: {{names}}.",
       "restore": "Restore",
       "restoreDone": "Database restored",
       "restoreDoneHint": "Reload the page to see the restored data.",
@@ -2063,6 +2064,7 @@ export default interface Resources {
       "discord": {
         "description": "Send notifications to a Discord channel",
         "enterUrlFirst": "Enter a webhook URL first",
+        "removeUrl": "Remove the saved URL",
         "sendFailed": "Failed to send test",
         "testFailed": "Test failed",
         "title": "Discord Webhook",
@@ -2152,6 +2154,12 @@ export default interface Resources {
     "search": {
       "noResults": "Nothing matches “{{query}}”. Try “webhook”, “grace”, “api key”.",
       "placeholder": "Search settings…"
+    },
+    "secrets": {
+      "addressChanged": "The address changed, so enter the key again.",
+      "addressChangedEnv": "This key is set by an environment variable, so set the address there too.",
+      "saved": "Saved. Type here to replace it",
+      "webhookChanged": "Changed, so enter this again."
     },
     "services": {
       "fields": {
@@ -2247,6 +2255,7 @@ export default interface Resources {
       "nameLabel": "Name (optional)",
       "remove": "Remove webhook",
       "removeHeader": "Remove header",
+      "removeSecret": "Remove the saved secret",
       "secretLabel": "Signing secret (optional)",
       "secretPlaceholder": "Used to sign requests with X-Prunerr-Signature",
       "sendTest": "Send test",

@@ -20,16 +20,15 @@
     "copyToClipboard": "Kopiëren naar klembord",
     "description": "Vereist voor externe API-toegang (scripts, nzb360, enz.). De webinterface heeft het niet nodig.",
     "fromEnvHint": "Ingesteld via de variabele PRUNERR_API_KEY. Wijzig die daar om een andere sleutel te gebruiken.",
-    "hideKey": "Sleutel verbergen",
     "regenerate": "Opnieuw genereren",
-    "regenerateHint": "Het opnieuw genereren van de sleutel maakt de huidige meteen ongeldig.",
     "regenerating": "Opnieuw genereren...",
-    "revealKey": "Sleutel tonen",
     "unavailableBody": "Deze installatie heeft nog geen API-sleutel uitgegeven. Externe toegang blijft uitgeschakeld totdat er een is.",
     "unavailableTitle": "Nog geen API-sleutel",
     "usageBody": "Voeg de sleutel toe aan de <1>X-Api-Key</1>-header wanneer je API-verzoeken doet vanuit externe tools, scripts of apps zoals nzb360.",
     "usageTitle": "Gebruik",
-    "yourKey": "Jouw API-sleutel"
+    "yourKey": "Jouw API-sleutel",
+    "copyNow": "Kopieer de nieuwe sleutel nu. Prunerr toont hem niet nog een keer.",
+    "shownOnce": "Prunerr toont een sleutel alleen bij het aanmaken. Ben je hem kwijt, maak dan een nieuwe. De oude werkt dan meteen niet meer."
   },
   "automation": {
     "diskPressure": {
@@ -77,10 +76,10 @@
     "downloadFull": "Back-up downloaden",
     "export": "Instellingen exporteren",
     "exportFailed": "Exporteren mislukt",
-    "exportHint": "Exports bevatten alle instellingen, inclusief servicegegevens. Bewaar het bestand veilig.",
+    "exportHint": "Verbindingen en voorkeuren als JSON, zonder je sleutels en tokens. Bevat niet je bibliotheek, regels of geschiedenis.",
     "fullDownloaded": "Back-up gedownload",
     "fullFailed": "Back-up mislukt",
-    "fullHint": "De volledige database — bibliotheek, regels, wachtrij, geschiedenis en instellingen. Herstellen vervangt alles wat nu in Prunerr staat.",
+    "fullHint": "De volledige database — bibliotheek, regels, wachtrij, geschiedenis en instellingen, zonder je sleutels en tokens. Herstellen vervangt alles wat nu in Prunerr staat.",
     "fullTitle": "Volledige back-up",
     "import": "Instellingen importeren",
     "importFailed": "Importeren mislukt: {{error}}",
@@ -92,7 +91,8 @@
     "restoreDoneHint": "Herlaad de pagina om de herstelde gegevens te zien.",
     "restoreFailed": "Herstellen mislukt",
     "restoring": "Bezig met herstellen…",
-    "settingsTitle": "Alleen instellingen"
+    "settingsTitle": "Alleen instellingen",
+    "keysNeeded": "Voer deze opnieuw in bij Instellingen, want back-ups bevatten geen sleutels: {{names}}."
   },
   "chips": {
     "freeSpace": "Vrije ruimte {{percent}}%",
@@ -323,7 +323,8 @@
       "sendFailed": "Test verzenden mislukt",
       "testFailed": "Test mislukt",
       "title": "Discord-webhook",
-      "webhookUrl": "Webhook-URL"
+      "webhookUrl": "Webhook-URL",
+      "removeUrl": "Opgeslagen URL verwijderen"
     },
     "language": {
       "description": "Taal voor uitgaande meldingsberichten",
@@ -507,6 +508,13 @@
     "headerValue": "Headerwaarde",
     "addHeader": "Header toevoegen",
     "removeHeader": "Header verwijderen",
-    "headersHint": "Worden met elk verzoek meegestuurd, bijv. Authorization voor een beveiligd ntfy-topic. Content-Type en de X-Prunerr-headers stelt Prunerr altijd zelf in."
+    "headersHint": "Worden met elk verzoek meegestuurd, bijv. Authorization voor een beveiligd ntfy-topic. Content-Type en de X-Prunerr-headers stelt Prunerr altijd zelf in.",
+    "removeSecret": "Opgeslagen geheim verwijderen"
+  },
+  "secrets": {
+    "addressChanged": "Het adres is gewijzigd, voer de sleutel daarom opnieuw in.",
+    "addressChangedEnv": "Deze sleutel komt uit een omgevingsvariabele, stel het adres daarom ook daar in.",
+    "saved": "Opgeslagen. Typ hier om te vervangen",
+    "webhookChanged": "Gewijzigd, voer dit daarom opnieuw in."
   }
 }

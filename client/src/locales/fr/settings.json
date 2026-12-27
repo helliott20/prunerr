@@ -21,16 +21,15 @@
     "copyToClipboard": "Copier dans le presse-papiers",
     "description": "Requise pour l'accès à l'API externe (scripts, nzb360, etc.). L'interface web n'en a pas besoin.",
     "fromEnvHint": "Définie par la variable PRUNERR_API_KEY. Modifiez-la à cet endroit pour utiliser une autre clé.",
-    "hideKey": "Masquer la clé",
     "regenerate": "Régénérer",
-    "regenerateHint": "Régénérer la clé invalidera immédiatement la clé actuelle.",
     "regenerating": "Régénération...",
-    "revealKey": "Afficher la clé",
     "unavailableBody": "Cette installation n'a émis aucune clé API. L'accès externe reste désactivé tant qu'il n'en existe pas.",
     "unavailableTitle": "Pas encore de clé API",
     "usageBody": "Incluez la clé dans l'en-tête <1>X-Api-Key</1> lorsque vous effectuez des requêtes API depuis des outils, scripts ou applications externes comme nzb360.",
     "usageTitle": "Utilisation",
-    "yourKey": "Votre clé API"
+    "yourKey": "Votre clé API",
+    "copyNow": "Copiez la nouvelle clé maintenant. Prunerr ne l'affichera plus.",
+    "shownOnce": "Prunerr n'affiche une clé qu'à sa création. Si vous l'avez perdue, régénérez-la. L'ancienne cesse aussitôt de fonctionner."
   },
   "automation": {
     "diskPressure": {
@@ -78,10 +77,10 @@
     "downloadFull": "Télécharger la sauvegarde",
     "export": "Exporter les paramètres",
     "exportFailed": "Échec de l'exportation",
-    "exportHint": "Les exportations incluent tous les paramètres, y compris les identifiants des services. Conservez le fichier en lieu sûr.",
+    "exportHint": "Connexions et préférences en JSON, sans vos clés ni jetons. N'inclut pas la bibliothèque, les règles ni l'historique.",
     "fullDownloaded": "Sauvegarde téléchargée",
     "fullFailed": "Échec de la sauvegarde",
-    "fullHint": "L'intégralité de la base de données — bibliothèque, règles, file d'attente, historique et réglages. La restauration remplace tout ce qui se trouve actuellement dans Prunerr.",
+    "fullHint": "L'intégralité de la base de données — bibliothèque, règles, file d'attente, historique et réglages, sans vos clés ni jetons. La restauration remplace tout ce qui se trouve actuellement dans Prunerr.",
     "fullTitle": "Sauvegarde complète",
     "import": "Importer les paramètres",
     "importFailed": "Échec de l'importation : {{error}}",
@@ -93,7 +92,8 @@
     "restoreDoneHint": "Rechargez la page pour voir les données restaurées.",
     "restoreFailed": "Échec de la restauration",
     "restoring": "Restauration…",
-    "settingsTitle": "Réglages uniquement"
+    "settingsTitle": "Réglages uniquement",
+    "keysNeeded": "Saisissez-les à nouveau dans les paramètres, car les sauvegardes ne contiennent pas les clés : {{names}}."
   },
   "chips": {
     "freeSpace": "Espace libre {{percent}} %",
@@ -325,7 +325,8 @@
       "sendFailed": "Échec de l'envoi du test",
       "testFailed": "Échec du test",
       "title": "Webhook Discord",
-      "webhookUrl": "URL du webhook"
+      "webhookUrl": "URL du webhook",
+      "removeUrl": "Supprimer l'URL enregistrée"
     },
     "language": {
       "description": "Langue des messages de notification sortants",
@@ -513,6 +514,13 @@
     "headerValue": "Valeur de l'en-tête",
     "addHeader": "Ajouter un en-tête",
     "removeHeader": "Supprimer l'en-tête",
-    "headersHint": "Envoyés avec chaque requête, par ex. Authorization pour un sujet ntfy protégé. Prunerr définit toujours Content-Type et les en-têtes X-Prunerr."
+    "headersHint": "Envoyés avec chaque requête, par ex. Authorization pour un sujet ntfy protégé. Prunerr définit toujours Content-Type et les en-têtes X-Prunerr.",
+    "removeSecret": "Supprimer le secret enregistré"
+  },
+  "secrets": {
+    "addressChanged": "L'adresse a changé, saisissez donc la clé à nouveau.",
+    "addressChangedEnv": "Cette clé vient d'une variable d'environnement, définissez-y aussi l'adresse.",
+    "saved": "Enregistré. Saisissez ici pour remplacer",
+    "webhookChanged": "Modifié, saisissez donc ceci à nouveau."
   }
 }
